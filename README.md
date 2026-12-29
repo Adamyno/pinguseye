@@ -1,5 +1,7 @@
 # PingusEye
 
+<img src="packaging/linux/io.github.Adamyno.PingusEye.svg" width="96" align="right" alt="PingusEye icon">
+
 Disk health monitor for Linux (and later Windows): SMART attributes, temperature, a
 transparent 0–100 health score, SMART self-tests, and a tray icon that shows the hottest
 drive's temperature. Built on `smartmontools` (`smartctl -j` JSON output) and PySide6.
