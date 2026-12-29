@@ -1,169 +1,246 @@
-# Korong – lemezegészség-figyelő (SMART monitor)
+# PinusEye
 
-HD Sentinel-jellegű asztali alkalmazás Linuxra (Manjaro, Linux Mint) és – ugyanebből a
-kódbázisból – Windowsra. A nehéz munkát a `smartmontools` végzi (`smartctl -j` JSON kimenet),
-a Korong a felületet, az egészség-pontszámot, az önteszteket és a tálcaikont adja.
+Disk health monitor for Linux (and later Windows): SMART attributes, temperature, a
+transparent 0–100 health score, SMART self-tests, and a tray icon that shows the hottest
+drive's temperature. Built on `smartmontools` (`smartctl -j` JSON output) and PySide6.
 
-**Állapot: 0.1.0 MVP** – működő függőleges szelet: lemezlista, SMART adatok, hőmérséklet,
-egészség-pontszám, SMART öntesztek indítása/megszakítása, tálcaikon + értesítések.
+> **Magyarul:** PinusEye – lemezegészség-figyelő (HD Sentinel-jellegű) asztali alkalmazás
+> tálcaikonnal, egészség-pontszámmal, SMART adatokkal és öntesztekkel. 8 nyelv
+> (English, Deutsch, Русский, 中文, Français, Español, Italiano, Magyar) – a bal alsó
+> sarokban lévő legördülő menüvel váltható. A részletes magyar leírás a fájl végén van.
 
-## Mit tud most
+![PinusEye screenshot](docs/screenshot.png)
 
-| Funkció | Állapot |
+**Status: 0.1.0 MVP** – working vertical slice: disk list, SMART data, temperature,
+health score, start/abort SMART self-tests, tray icon + notifications, 8 languages.
+
+## Features
+
+| Feature | Status |
 |---|---|
-| Lemezek felderítése (NVMe, SATA, USB híd típus) | ✅ `lsblk` + `smartctl` |
-| Hőmérséklet (SMART-ból, root nélkül is: NVMe hwmon / `drivetemp`) | ✅ |
-| Egészség-pontszám 0–100 + indoklás | ✅ saját, dokumentált képlet |
-| SMART attribútumok (ATA) / NVMe SMART napló magyar leírásokkal | ✅ |
-| Írt/olvasott adatmennyiség, üzemóra, bekapcsolási ciklusok | ✅ |
-| SMART önteszt: rövid / hosszú / megszakítás + utolsó eredmény | ✅ |
-| Tálcaikon: hőmérséklet számjegyekkel + egészség-sáv, tooltip, menü | ✅ (Plasma SNI) |
-| Értesítés romló egészség / magas hőmérséklet esetén | ✅ (`QSystemTrayIcon.showMessage`) |
-| Blokkonkénti felületi teszt (olvasás/írás/refresh/repair) térképpel | 🔜 következő mérföldkő |
-| Háttér-daemon, előzmények (SQLite), szerver-kliens gyűjtés | 🔜 terv |
-| RAID tömbök (mdadm/DM), partíciókezelés | 🔜 terv |
+| Disk discovery (NVMe, SATA, USB bridge type) | ✅ `lsblk` + `smartctl` |
+| Temperature (from SMART; without root via NVMe hwmon / `drivetemp`) | ✅ |
+| 0–100 health score with reasons | ✅ own, documented formula |
+| ATA SMART attributes / NVMe SMART log with explanations | ✅ |
+| Data read/written, power-on hours, power cycles | ✅ |
+| SMART self-test: short / long / abort + last result | ✅ |
+| Tray icon: temperature digits + health bar, tooltip, menu | ✅ (StatusNotifierItem) |
+| Notification on degrading health / high temperature | ✅ |
+| Block-by-block surface test (read/write/refresh/repair) with a map | 🔜 next milestone |
+| Background daemon, history (SQLite), server-client collection | 🔜 planned |
+| RAID arrays (mdadm/DM), partition management | 🔜 planned |
 
-## Futtatás fejlesztőként
+## Install / run
+
+**AppImage (no installation, any distro):**
 
 ```bash
-sudo pacman -S smartmontools            # vagy: sudo apt install smartmontools
-python3 -m venv .venv && .venv/bin/pip install -e .
-PYTHONPATH=src .venv/bin/python -m korong
+chmod +x PinusEye-0.1.0-x86_64.AppImage
+./PinusEye-0.1.0-x86_64.AppImage            # add --no-tray or --minimized if you like
+sudo apt install smartmontools               # dependency (or: sudo pacman -S smartmontools)
 ```
 
-Követelmények: `smartctl` (smartmontools ≥ 7.0, JSON kimenet), Linuxon `pkexec` (polkit) az
-emelt jogú műveletekhez. A SMART olvasás és az önteszt indítás root jogot igényel; a program
-először sima felhasználóként próbálja, és ha a `smartctl` „Permission denied”-t jelez
-(exit_status & 2), `pkexec`-kel újrapróbálja (polkit jelszóablak).
+**Debian/Ubuntu/Mint package (bundles PySide6, works on Mint 22 / Ubuntu 24.04):**
 
-Tálca nélkül / tálcába indulva: `--no-tray`, `--minimized`.
+```bash
+sudo apt install ./pinuseye_0.1.0_amd64.deb   # needs smartmontools; recommends pkexec
+pinuseye
+```
 
-## Hogyan számolja az egészség-pontszámot?
+**From source:**
 
-100 = új, hibátlan lemez. Nyílt, dokumentált heurisztika (nem gyártói képlet), a
-`src/korong/core/health.py`-ben:
+```bash
+sudo pacman -S smartmontools                  # or: sudo apt install smartmontools
+python3 -m venv .venv && .venv/bin/pip install -e .
+PYTHONPATH=src .venv/bin/python -m pinuseye
+```
+
+Requirements: `smartctl` (smartmontools ≥ 7.0), and on Linux `pkexec` (polkit) for elevated
+operations. Reading SMART and starting self-tests needs root; the app first tries as a normal
+user and, if `smartctl` reports `Permission denied` (`exit_status & 2`), retries via `pkexec`
+(a polkit password dialog appears).
+
+**Command line flags:** `--lang xx` (en, de, ru, zh, fr, es, it, hu), `--minimized`,
+`--no-tray`, `--selftest` (loads real disk data, prints a summary and exits – used for
+packaging checks and CI). The language can also be set with `PINUSEYE_LANG=de` and is
+remembered in the settings once changed in the UI.
+
+## Languages
+
+The UI is translated into **English, German, Russian, Chinese (Simplified), French, Spanish,
+Italian and Hungarian**. Pick the language from the selector at the bottom-left; it applies
+immediately (the tray menu and tooltip too) and is saved.
+
+Adding a language: copy `src/pinuseye/locales/en.json` to `<code>.json`, translate the
+values (keep the `{placeholders}`), add the code + native name to `LANGUAGES` in
+`src/pinuseye/i18n.py`, and run the tests — `tests/test_core.py::I18nTests` checks that every
+locale has exactly the same keys as English and no empty strings.
+
+## How the health score works
+
+100 = new, healthy drive. An open, documented heuristic (not a vendor formula), implemented in
+`src/pinuseye/core/health.py`:
 
 **NVMe** (`nvme_smart_health_information_log`):
 
-| Jel | Levonás / korlát |
+| Signal | Penalty / cap |
 |---|---|
-| `percentage_used` | −1 pont / %, max −60 |
-| `media_errors` | −(8 + 4×hiba), max −45 |
-| `available_spare` ≤ küszöb | pontszám ≤ 30 |
+| `percentage_used` | −1 point per %, max −60 |
+| `media_errors` | −(8 + 4×errors), max −45 |
+| `available_spare` ≤ threshold | score ≤ 30 |
 | `available_spare` < 10% | −15 |
-| `critical_warning` ≠ 0 | pontszám ≤ 45 |
-| hőmérséklet ≥ 65 °C / ≥ 75 °C | −12 / −25 |
-| SMART státusz bukott | pontszám ≤ 20 |
-| utolsó önteszt bukott | pontszám ≤ 50 |
+| `critical_warning` ≠ 0 | score ≤ 45 |
+| temperature ≥ 65 °C / ≥ 75 °C | −12 / −25 |
+| SMART status failed | score ≤ 20 |
+| last self-test failed | score ≤ 50 |
 
-**ATA/SATA**:
+**ATA/SATA:**
 
-| Attribútum | Szabály |
+| Attribute | Rule |
 |---|---|
-| 197 Current_Pending_Sector | −(8 + 6×db), pontszám ≤ 75 |
-| 5 Reallocated_Sector_Ct | −3×db (max −35), pontszám ≤ 90 |
-| 198 Offline_Uncorrectable | −6×db (max −35), pontszám ≤ 80 |
-| 187 Reported_Uncorrect | −2×db (max −15) |
-| 184 / 10 / 188 / 199 (CRC) | −10 / −10 / −max 10 / −(1+db) |
-| 233 Media_Wearout_Indicator vagy 177/202 élettartam | −(100 − normalizált érték) vagy −nyers % |
-| hőmérséklet ≥ 55 / ≥ 65 °C | −5 / −15 |
-| SMART státusz / önteszt bukott | ≤ 20 / ≤ 50 |
+| 197 Current_Pending_Sector | −(8 + 6×count), score ≤ 75 |
+| 5 Reallocated_Sector_Ct | −3×count (max −35), score ≤ 90 |
+| 198 Offline_Uncorrectable | −6×count (max −35), score ≤ 80 |
+| 187 Reported_Uncorrect | −2×count (max −15) |
+| 184 / 10 / 188 / 199 (CRC) | −10 / −10 / −max 10 / −(1+count) |
+| 233 Media_Wearout_Indicator or 177/202 wear | −(100 − normalised value) or −raw % |
+| temperature ≥ 55 / ≥ 65 °C | −5 / −15 |
+| SMART status / self-test failed | ≤ 20 / ≤ 50 |
 
-Sávok: ≥95 Kiváló, ≥85 Jó, ≥70 Figyelem, ≥50 Gyenge, egyébként Kritikus.
+Bands: ≥95 Excellent, ≥85 Good, ≥70 Attention, ≥50 Poor, otherwise Critical.
 
-**Függőben lévő vs. áthelyezett szektor:** a `Current_Pending_Sector` a veszélyes állapot
-(olvashatatlan, de még nem áthelyezett szektor). Ha a lemez íráskor/újraíráskor áthelyezi,
-a számláló átkerül a `Reallocated_Sector_Ct`-be: a pontszám emelkedik (75-ös plafonról
-90-es plafonra), de nem áll vissza 100%-ra, mert az áthelyezés tartós nyom. Ez szándékos.
+**Pending vs. reallocated sectors:** `Current_Pending_Sector` is the dangerous state
+(unreadable, not yet reallocated). When the drive reallocates such a sector on write, the
+counter moves to `Reallocated_Sector_Ct`: the score rises (from the 75 cap to the 90 cap) but
+does not return to 100%, because a reallocation is a permanent scar. This is intentional.
 
-## Architektúra
+## Architecture
 
 ```
-src/korong/
+src/pinuseye/
   core/
-    model.py      Disk / SmartAttr / SelftestState adatmodellek
-    sysinfo.py    lemezfelderítés (lsblk Linux, smartctl --scan Windows), sysfs hőmérséklet
-    smartctl.py   smartctl -j hívás, jog-emelés (pkexec), JSON → Disk, önteszt vezérlés
-    attrs.py      ATA attribútum magyarázatok, állapot-besorolás, NVMe sorok
-    health.py     egészség-pontszám
+    model.py      Disk / SmartAttr / SelftestState data models
+    sysinfo.py    disk enumeration (lsblk Linux, smartctl --scan Windows), sysfs temperature
+    smartctl.py   smartctl -j invocation, elevation (pkexec), JSON -> Disk, self-test control
+    attrs.py      ATA attribute descriptions, status classification, NVMe rows
+    health.py     health score
   gui/
-    app.py        QApplication, tálca + ablak összekötése
-    main_window.py  lemezlista, részletek, SMART tábla, önteszt fül
-    tray.py       QSystemTrayIcon (SNI), menü, értesítés
-    widgets.py    HealthRing, TempBadge, DiskCard, tálcaikon rajzolás
-    theme.py      sötét téma / színek
+    app.py          QApplication, language selection, tray <-> window wiring, --selftest
+    main_window.py  disk list, details, SMART table, self-test tab, language selector
+    tray.py         QSystemTrayIcon (SNI), menu, notifications
+    widgets.py      HealthRing, TempBadge, DiskCard, tray icon painter
+    theme.py        dark theme / colours
+  i18n.py           key-based translator (JSON catalogs in locales/)
+  locales/          en, de, ru, zh, fr, es, it, hu
 ```
 
-- **Miért Python + PySide6?** A SMART réteg nyelvfüggetlenül `smartctl` (van Linux és Windows
-  build, JSON kimenettel), a GUI pedig gyorsan iterálható, és mindkét platformon ugyanaz.
-  A csomagolás PyInstallerrel történik (önálló mappa / .deb / AppImage / exe).
-- **Jogosultság:** most `pkexec smartctl …` hívásonként. Következő lépés egy saját
-  `korong-helper` + polkit szabály (`org.korong.smartctl`, `auth_admin_keep`), hogy ne a
-  `smartctl`-t kelljen emelni, és a háttér-daemon is tudjon olvasni.
-- **Háttér-daemon (terv):** `korongd` (systemd user service) 60 s-onként olvas, SQLite-ba
-  menti az előzményeket, a GUI és a szerver-kliens mód ezt használja; a tálca csak kliens.
+- **Why Python + PySide6?** The SMART layer is language-independent: `smartctl` has Linux and
+  Windows builds and emits JSON. The GUI is fast to iterate and identical on both platforms.
+  Packaging uses PyInstaller (self-contained folder / .deb / AppImage / exe).
+- **Privileges:** currently `pkexec smartctl …` per call. Next step is a dedicated
+  `pinuseye-helper` + polkit action (`org.pinuseye.smartctl`, `auth_admin_keep`) so we do not
+  elevate `smartctl` itself and a background daemon can read too.
+- **Background daemon (planned):** `pinuseyed` (systemd user service) polls every 60 s, stores
+  history in SQLite; GUI and the server-client mode use it; the tray is only a client.
 
-## Felületi teszt / javítás (terv, M1)
+## Surface test / repair (planned, M1)
 
-- Blokk-térkép (pl. 1–4 MiB blokkok): zöld = hibátlan, sárga = lassú (újrapróbálkozás),
-  piros = olvashatatlan.
-- **Olvasási teszt:** csak olvas, csatolt köteten is futhat.
-- **Írási / frissítési teszt (refresh):** blokkonként olvas → visszaír, ezzel a függőben lévő
-  szektorokat a lemez áthelyezi (HD Sentinel „repair”). Csak nem csatolt lemezen/partíción!
-- **Javítás:** csak a hibás blokkok újraírása (nullákkal), előtte explicit figyelmeztetéssel
-  (adatvesztés az érintett blokkokban).
-- Linux: `O_RDWR` a blokk-eszközre emelt jogú helperben; Windows: `\\.\PhysicalDriveN`
-  `FSCTL_LOCK_VOLUME` + `FSCTL_DISMOUNT_VOLUME` után nyers olvasás/írás, `FlushFileBuffers`.
+- Block map (e.g. 1–4 MiB blocks): green = OK, yellow = slow (retried), red = unreadable.
+- **Read test:** read-only, safe on mounted volumes.
+- **Write / refresh test:** read then write back each block, so the drive reallocates pending
+  sectors (HD Sentinel "repair"). **Unmounted disks/partitions only.**
+- **Repair:** rewrite only the bad blocks (zeros), with an explicit data-loss warning first.
+- Linux: `O_RDWR` on the block device inside the elevated helper; Windows:
+  `\\.\PhysicalDriveN` after `FSCTL_LOCK_VOLUME` + `FSCTL_DISMOUNT_VOLUME`, then
+  `FlushFileBuffers`.
 
-## Csomagolás
+## Packaging
 
 ```bash
-# 1) önálló bundle (PySide6 beépítve) – Linux és Windows
-.venv/bin/pyinstaller --noconfirm --clean packaging/pyinstaller/korong.spec
+pip install PySide6 pyinstaller
 
-# 2) .deb a bundle-ből (dpkg nélkül is működik, tiszta Python ar-író)
-.venv/bin/python packaging/make_deb.py      # → dist/korong_0.1.0_amd64.deb
+# 1) self-contained bundle (PySide6 included) – Linux and Windows
+.venv/bin/pyinstaller --noconfirm --clean packaging/pyinstaller/pinuseye.spec
+
+# 2) AppImage
+sh packaging/build_appimage.sh               # → dist/PinusEye-0.1.0-x86_64.AppImage
+
+# 3) .deb from the bundle (libre ar writer, no dpkg needed)
+.venv/bin/python packaging/make_deb.py       # → dist/pinuseye_0.1.0_amd64.deb
 ```
 
-- `packaging/linux/`: `.desktop`, AppStream `metainfo.xml`, SVG ikon
-- `packaging/debian/`: natív Debian csomagolás (debhelper + pybuild, disztribúciós PySide6-tal)
+- `packaging/linux/`: `.desktop`, AppStream `metainfo.xml`, SVG + PNG icon, `AppRun`
+- `packaging/debian/`: native Debian packaging (debhelper + pybuild, distro PySide6) for
+  Debian sid / Ubuntu 26.04+
 - `packaging/aur/PKGBUILD`: Arch/Manjaro AUR
-- `packaging/pyinstaller/korong.spec`: PyInstaller (Windowson `uac_admin=True`)
+- `packaging/pyinstaller/pinuseye.spec`: PyInstaller (`uac_admin=True` on Windows)
+- `.github/workflows/ci.yml`: unit tests + AppImage artifact
 
-**Linux Mint 22 / Ubuntu 24.04 figyelem:** ott nincs `python3-pyside6` csomag, ezért a
-disztribúciós függőséges .deb nem települ; a PySide6-ot tartalmazó önálló .deb
-(`packaging/make_deb.py`) vagy AppImage a járható út. A `../debian/` csomagolás Debian
-sid / Ubuntu 26.04+ célra való.
+**Linux Mint 22 / Ubuntu 24.04 note:** there is no `python3-pyside6` package there, so the
+dependency-based `debian/` package will not install. Use the self-contained `.deb`
+(`packaging/make_deb.py`) or the AppImage instead.
 
-**Flathub:** SMART-hez és nyers blokk-íráshoz root helper kell, ami Flatpak sandboxban nem
-megoldható tisztán → Flathubra csak korlátozott (hőmérséklet/sysfs) változat való; a
-teljes funkcionalitású út .deb / PPA / AppImage / AUR.
+**Flathub:** SMART and raw block I/O need a root helper, which does not work cleanly inside
+the Flatpak sandbox → only a reduced (sysfs temperature) variant would fit Flathub; the full
+app is best shipped as .deb / PPA / AppImage / AUR.
 
 ## Windows
 
-- `smartctl.exe` a smartmontools Windows buildből (a PyInstaller bundle mellé csomagolható,
-  vagy a `C:\Program Files\smartmontools\bin\smartctl.exe`-t használja a `find_smartctl()`).
-- NVMe: Windows 10 `stornvme.sys` passthrough **admin nélkül** is olvas információt;
-  önteszt indításához és ATA/USB SMART-hoz admin kell → a spec `uac_admin=True`.
-- Nyers szektorszintű műveletekhez **nem kell ext4/f2fs driver**: a lemezmonitor a fizikai
-  eszközt (`\\.\PhysicalDriveN`) címezi, fájlrendszertől függetlenül. Fájlrendszer-driver
-  csak a partíciók böngészéséhez/mountolásához kellene (ext4: pl. WSL2 vagy harmadik féltől
-  származó driver; f2fs: nincs érett Windows támogatás).
+- `smartctl.exe` from the smartmontools Windows build (can be bundled next to the app, or
+  `find_smartctl()` picks up `C:\Program Files\smartmontools\bin\smartctl.exe`).
+- NVMe: Windows 10 `stornvme.sys` passthrough reports info **without admin**; self-tests and
+  ATA/USB SMART need admin → the spec sets `uac_admin=True`.
+- Raw sector-level work needs **no ext4/f2fs driver**: the monitor addresses the physical
+  device (`\\.\PhysicalDriveN`), independent of any filesystem. A filesystem driver would
+  only be needed to browse/mount partitions (ext4: e.g. WSL2 or third-party drivers; f2fs:
+  no mature Windows support). That is a separate project.
 
-## Tesztek
+## Tests
 
 ```bash
-PYTHONPATH=src .venv/bin/python -m unittest discover -s tests -v   # 16 egységteszt
+PYTHONPATH=src .venv/bin/python -m unittest discover -s tests -v   # 21 unit tests
 PYTHONPATH=src QT_QPA_PLATFORM=offscreen .venv/bin/python tools/ui_smoke.py
+QT_QPA_PLATFORM=offscreen PYTHONPATH=src .venv/bin/python -m pinuseye --selftest --no-tray
 PYTHONPATH=src QT_QPA_PLATFORM=offscreen .venv/bin/python tools/shot.py out.png
+PINUSEYE_LANG=de ... tools/shot.py out.png                          # screenshot in another language
 ```
 
-## Ismert korlátok (0.1.0)
+## Known limitations (0.1.0)
 
-- USB-híd típusok (`-d sat`, `usbjmicron`, `snt*`) kézi felülbírálata még nincs a UI-ban.
-- Az önteszt százalékos készültségét a `smartctl -j` nem adja minden lemeznél → határozatlan
-  folyamatjelző.
-- Történelmi adat, riasztási csatorna (e-mail/Telegram), szerver-kliens még nincs.
-- Az ATA SMART kiolvasás függ a `pkexec` működésétől (egyes disztribúciókon polkit szabály kell).
+- Manual override of USB bridge types (`-d sat`, `usbjmicron`, `snt*`) is not in the UI yet.
+- `smartctl -j` does not report self-test completion percentage on every drive → indeterminate
+  progress bar.
+- No history, no alert channels (e-mail/Telegram), no server-client yet.
+- ATA SMART reading depends on `pkexec` working (some distributions need a polkit rule).
 
-![Korong képernyőkép](docs/screenshot.png)
+## License
+
+MIT – see [LICENSE](LICENSE).
+
+---
+
+## Magyar összefoglaló
+
+A **PinusEye** HD Sentinel-jellegű lemezfigyelő asztali app Linuxra (Manjaro, Linux Mint) –
+később Windowsra is. A SMART adatokat a `smartmontools` (`smartctl -j`) adja, az app a
+felületet, az egészség-pontszámot, az önteszteket és a tálcaikont.
+
+- **Telepítés:** AppImage (`chmod +x` majd futtatás) vagy `.deb` (`sudo apt install
+  ./pinuseye_0.1.0_amd64.deb`); kell hozzá `smartmontools`. Forrásból:
+  `python3 -m venv .venv && .venv/bin/pip install -e .` majd
+  `PYTHONPATH=src .venv/bin/python -m pinuseye`.
+- **Nyelvek:** English, Deutsch, Русский, 中文, Français, Español, Italiano, Magyar – bal alsó
+  legördülő menü, azonnal vált, menti. Új nyelv: `locales/en.json` másolása, fordítás,
+  felvétel az `i18n.py` `LANGUAGES` szótárába; a tesztek ellenőrzik a kulcsok teljességét.
+- **Egészség-pontszám:** 0–100, nyílt képlet (`core/health.py`). A függőben lévő szektor
+  (197) a legveszélyesebb (plafon 75); áthelyezés után az áthelyezett számláló (5) marad
+  (plafon 90) – a pontszám emelkedik, de nem áll vissza 100-ra. Részletes táblázat fent.
+- **Jogosultság:** SMART olvasás és önteszt root jogot igényel; a program előbb sima
+  felhasználóként próbálja, majd `pkexec`-kel (polkit jelszóablak) újrapróbálja.
+- **Következő lépések:** felületi teszt/refresh/repair blokk-térképpel (csak nem csatolt
+  köteten!), háttér-daemon + előzmények, szerver-kliens, RAID, partíciókezelés.
+- **Csomagolás:** `packaging/pyinstaller/pinuseye.spec` (PyInstaller),
+  `packaging/build_appimage.sh` (AppImage), `packaging/make_deb.py` (.deb),
+  `packaging/aur/PKGBUILD` (AUR), `packaging/debian/` (Debian/Ubuntu 26.04+).
+  Linux Mint 22 / Ubuntu 24.04 alatt nincs `python3-pyside6` → az önálló .deb vagy az
+  AppImage a járható út.

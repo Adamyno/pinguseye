@@ -1,4 +1,4 @@
-packaging/linux/korong-launcher usr/bin/korong
-packaging/linux/org.korong.Korong.desktop usr/share/applications/org.korong.Korong.desktop
-packaging/linux/org.korong.Korong.svg usr/share/icons/hicolor/scalable/apps/org.korong.Korong.svg
-packaging/linux/org.korong.Korong.metainfo.xml usr/share/metainfo/org.korong.Korong.metainfo.xml
+packaging/linux/pinuseye-launcher usr/bin/pinuseye
+packaging/linux/io.github.Adamyno.PinusEye.desktop usr/share/applications/io.github.Adamyno.PinusEye.desktop
+packaging/linux/io.github.Adamyno.PinusEye.svg usr/share/icons/hicolor/scalable/apps/io.github.Adamyno.PinusEye.svg
+packaging/linux/io.github.Adamyno.PinusEye.metainfo.xml usr/share/metainfo/io.github.Adamyno.PinusEye.metainfo.xml

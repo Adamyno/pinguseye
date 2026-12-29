@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from PySide6.QtCore import QRectF, Qt, Signal
-from PySide6.QtGui import QColor, QFont, QIcon, QPainter, QPen, QPixmap
+from PySide6.QtGui import QColor, QFont, QFontMetricsF, QIcon, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (QFrame, QHBoxLayout, QLabel, QProgressBar,
                                QSizePolicy, QVBoxLayout, QWidget)
 
@@ -53,9 +53,15 @@ class HealthRing(QWidget):
         if self._label:
             f2 = QFont(self.font())
             f2.setPointSizeF(max(6.8, w * 0.088))
+            f2.setBold(True)
+            fm = QFontMetricsF(f2)
+            max_w = w * 0.56
+            while f2.pointSizeF() > 5.4 and fm.horizontalAdvance(self._label) > max_w:
+                f2.setPointSizeF(f2.pointSizeF() - 0.4)
+                fm = QFontMetricsF(f2)
             p.setFont(f2)
             p.setPen(QColor(theme.MUTED))
-            lbl_rect = QRectF(0, rect.center().y() + w * 0.14, w, w * 0.18)
+            lbl_rect = QRectF(0, rect.center().y() + w * 0.13, w, w * 0.22)
             p.drawText(lbl_rect, Qt.AlignHCenter | Qt.AlignTop, self._label)
         p.end()
 
@@ -75,6 +81,9 @@ class StatBox(QFrame):
         self.caption.setObjectName("statLabel")
         lay.addWidget(self.value_label)
         lay.addWidget(self.caption)
+
+    def set_caption(self, text: str) -> None:
+        self.caption.setText(text)
 
     def set_value(self, text: str, tooltip: str = "") -> None:
         self.value_label.setText(text)

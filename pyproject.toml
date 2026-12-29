@@ -3,7 +3,7 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "korong"
+name = "pinuseye"
 version = "0.1.0"
 description = "Lemezegészség-figyelő (SMART monitor) asztali alkalmazás Linuxra és Windowsra"
 readme = "README.md"
@@ -11,11 +11,18 @@ requires-python = ">=3.10"
 license = { text = "MIT" }
 dependencies = ["PySide6>=6.6"]
 
+[project.urls]
+Homepage = "https://github.com/Adamyno/pinuseye"
+Repository = "https://github.com/Adamyno/pinuseye"
+
 [project.scripts]
-korong = "korong.gui.app:main"
+pinuseye = "pinuseye.gui.app:main"
 
 [project.gui-scripts]
-korong-gui = "korong.gui.app:main"
+pinuseye-gui = "pinuseye.gui.app:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+pinuseye = ["locales/*.json", "assets/*.png"]

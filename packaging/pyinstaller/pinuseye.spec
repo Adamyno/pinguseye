@@ -1,19 +1,23 @@
 # -*- mode: python ; coding: utf-8 -*-
 """PyInstaller spec – önálló (PySide6-ot tartalmazó) csomag Linuxra és Windowsra.
 
-Linux build:  .venv/bin/pyinstaller --noconfirm --clean packaging/pyinstaller/korong.spec
-Windows build: pyinstaller --noconfirm --clean packaging\\pyinstaller\\korong.spec
+Linux build:  .venv/bin/pyinstaller --noconfirm --clean packaging/pyinstaller/pinuseye.spec
+Windows build: pyinstaller --noconfirm --clean packaging\\pyinstaller\\pinuseye.spec
 """
 import os
 
 spec_dir = SPECPATH  # noqa: F821 – PyInstaller biztosítja
 src_dir = os.path.abspath(os.path.join(spec_dir, "..", "..", "src"))
+pkg_dir = os.path.join(src_dir, "pinuseye")
 
 a = Analysis(
     [os.path.join(spec_dir, "entry.py")],
     pathex=[src_dir],
     binaries=[],
-    datas=[],
+    datas=[
+        (os.path.join(pkg_dir, "locales"), os.path.join("pinuseye", "locales")),
+        (os.path.join(pkg_dir, "assets"), os.path.join("pinuseye", "assets")),
+    ],
     hiddenimports=[],
     hookspath=[],
     runtime_hooks=[],
@@ -35,7 +39,7 @@ exe = EXE(
     a.scripts,
     [],
     exclude_binaries=True,
-    name="korong",
+    name="pinuseye",
     debug=False,
     strip=False,
     upx=False,
@@ -55,5 +59,5 @@ coll = COLLECT(
     strip=False,
     upx=False,
     upx_exclude=[],
-    name="korong",
+    name="pinuseye",
 )

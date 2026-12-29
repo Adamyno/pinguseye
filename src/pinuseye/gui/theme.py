@@ -1,4 +1,4 @@
-"""Színek és stíluslap a Korong felületéhez."""
+"""Színek és stíluslap a PinusEye felületéhez."""
 from __future__ import annotations
 
 BG = "#0f1216"
@@ -187,6 +187,24 @@ QToolTip {{
     color: {TEXT};
     border: 1px solid {BORDER};
     padding: 4px 6px;
+}}
+
+/* Nyelvválasztó */
+QComboBox {{
+    background: {CARD};
+    border: 1px solid {BORDER};
+    border-radius: 6px;
+    padding: 5px 8px;
+    color: {TEXT};
+}}
+QComboBox:hover {{ border-color: #3a4757; background: {CARD_HOVER}; }}
+QComboBox::drop-down {{ border: none; width: 20px; }}
+QComboBox QAbstractItemView {{
+    background: {CARD};
+    border: 1px solid {BORDER};
+    selection-background-color: #253242;
+    selection-color: {TEXT};
+    outline: 0;
 }}
 
 /* Görgetősávok */

@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq smartmontools
+          python -m pip install --upgrade pip
+          pip install PySide6 pyinstaller
+      - name: Unit tests
+        run: PYTHONPATH=src python -m unittest discover -s tests -v
+      - name: Locale consistency
+        run: |
+          PYTHONPATH=src python - <<'EOF'
+          import json, re
+          from pathlib import Path
+          loc = Path("src/pinuseye/locales")
+          en = json.loads((loc / "en.json").read_text(encoding="utf-8"))
+          ph = lambda s: set(re.findall(r"\{[a-zA-Z_][a-zA-Z0-9_]*", s))
+          for f in sorted(loc.glob("*.json")):
+              d = json.loads(f.read_text(encoding="utf-8"))
+              assert set(d) == set(en), f"{f.name}: key mismatch"
+              assert all(ph(d[k]) == ph(en[k]) for k in en), f"{f.name}: placeholder mismatch"
+              assert all(str(v).strip() for v in d.values()), f"{f.name}: empty value"
+          print("locales OK:", ", ".join(sorted(p.stem for p in loc.glob("*.json"))))
+          EOF
+
+  appimage:
+    needs: test
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install build dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install PySide6 pyinstaller
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libfuse2t64
+      - name: Build PyInstaller bundle
+        run: pyinstaller --noconfirm --clean packaging/pyinstaller/pinuseye.spec
+      - name: Build AppImage
+        run: sh packaging/build_appimage.sh
+      - name: Verify AppImage contents
+        run: |
+          chmod +x dist/*.AppImage
+          ./dist/PinusEye-*.AppImage --appimage-extract >/dev/null
+          test -x squashfs-root/AppRun
+          test -f squashfs-root/io.github.Adamyno.PinusEye.desktop
+          test -f squashfs-root/usr/lib/pinuseye/_internal/pinuseye/locales/en.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PinusEye-AppImage
+          path: dist/*.AppImage

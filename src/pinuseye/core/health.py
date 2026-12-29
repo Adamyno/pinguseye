@@ -7,22 +7,23 @@ tartós nyomként maradnak, ezért azok után sem áll vissza 100%-ra a pontszá
 """
 from __future__ import annotations
 
+from ..i18n import t
 from .model import Disk
 
 LABELS = [
-    (95, "Kiváló"),
-    (85, "Jó"),
-    (70, "Figyelem"),
-    (50, "Gyenge"),
-    (0, "Kritikus"),
+    (95, "health.excellent"),
+    (85, "health.good"),
+    (70, "health.warning"),
+    (50, "health.poor"),
+    (0, "health.critical"),
 ]
 
 
 def label_for(score: int) -> str:
-    for limit, text in LABELS:
+    for limit, key in LABELS:
         if score >= limit:
-            return text
-    return "Kritikus"
+            return t(key)
+    return t("health.critical")
 
 
 def _num(attrs_by_id: dict, attr_id: int) -> int:
@@ -42,48 +43,48 @@ def _score_nvme(disk: Disk) -> tuple[int, list[str], list[str]]:
     if used:
         score -= min(60, used)
         if used >= 80:
-            reasons.append(f"Élettartam {used}%-a elhasználva")
+            reasons.append(t("health.nvme_wear", used=used))
 
     media_errors = int(log.get("media_errors", 0) or 0)
     if media_errors:
         score -= min(45, 8 + 4 * media_errors)
-        reasons.append(f"{media_errors} médiahiba (olvashatatlan szektor)")
+        reasons.append(t("health.nvme_media_errors", n=media_errors))
 
     spare = log.get("available_spare")
     spare_thresh = int(log.get("available_spare_threshold", 0) or 0)
     if isinstance(spare, int):
         if spare <= max(spare_thresh, 1):
             score = min(score, 30)
-            reasons.append(f"Tartalék blokk a küszöb alatt ({spare}%)")
+            reasons.append(t("health.nvme_spare_low", spare=spare))
         elif spare < 10:
             score -= 15
-            reasons.append(f"Kevés tartalék blokk ({spare}%)")
+            reasons.append(t("health.nvme_spare_low2", spare=spare))
 
     cw = int(log.get("critical_warning", 0) or 0)
     if cw:
         score = min(score, 45)
-        reasons.append(f"Kritikus figyelmeztetés (0x{cw:02x})")
+        reasons.append(t("health.nvme_critical_warning", cw=cw))
 
     if disk.temp_c is not None:
         if disk.temp_c >= 75:
             score -= 25
-            reasons.append(f"Túlmelegedés ({disk.temp_c:.0f} °C)")
+            reasons.append(t("health.overheat", t=disk.temp_c))
         elif disk.temp_c >= 65:
             score -= 12
-            reasons.append(f"Magas hőmérséklet ({disk.temp_c:.0f} °C)")
+            reasons.append(t("health.hot", t=disk.temp_c))
 
     if disk.smart_ok is False:
         score = min(score, 20)
-        reasons.append("A lemez SMART önellenőrzése sikertelen")
+        reasons.append(t("health.smart_failed"))
 
     if disk.selftest.passed is False:
         score = min(score, 50)
-        reasons.append("Az utolsó önteszt hibával zárult")
+        reasons.append(t("health.selftest_failed"))
 
     if log.get("unsafe_shutdowns") and not reasons:
-        notes.append(f"{log['unsafe_shutdowns']} nem biztonságos leállítás")
+        notes.append(t("note.unsafe_shutdowns", n=log["unsafe_shutdowns"]))
     if not reasons:
-        notes.append("Nincs médiahiba")
+        notes.append(t("note.no_media_errors"))
     return max(0, min(100, int(round(score)))), reasons, notes
 
 
@@ -105,30 +106,30 @@ def _score_ata(disk: Disk) -> tuple[int, list[str], list[str]]:
     if pending:
         score -= min(45, 8 + 6 * pending)
         score = min(score, 75)
-        reasons.append(f"{pending} függőben lévő szektor")
+        reasons.append(t("health.ata_pending", n=pending))
     if realloc:
         score -= min(35, 3 * realloc)
         score = min(score, 90)
-        reasons.append(f"{realloc} áthelyezett szektor")
+        reasons.append(t("health.ata_reallocated", n=realloc))
     if unc:
         score -= min(35, 6 * unc)
         score = min(score, 80)
-        reasons.append(f"{unc} javíthatatlan szektor")
+        reasons.append(t("health.ata_uncorrectable", n=unc))
     if reported:
         score -= min(15, 2 * reported)
-        reasons.append(f"{reported} jelentett olvasási hiba")
+        reasons.append(t("health.ata_reported", n=reported))
     if e2e:
         score -= 10
-        reasons.append(f"{e2e} végpontok közötti hiba")
+        reasons.append(t("health.ata_e2e", n=e2e))
     if spin:
         score -= 10
-        reasons.append(f"{spin} orsó-újrapróbálkozás")
+        reasons.append(t("health.ata_spin", n=spin))
     if cmd_timeout:
         score -= min(10, cmd_timeout)
-        reasons.append(f"{cmd_timeout} parancs-időtúllépés")
+        reasons.append(t("health.ata_timeout", n=cmd_timeout))
     if crc:
         score -= min(10, 1 + crc)
-        reasons.append(f"{crc} UDMA CRC hiba (kábel?)")
+        reasons.append(t("health.ata_crc", n=crc))
 
     # SSD kopás: 233 (Media_Wearout_Indicator) vagy 177/202 (élettartam)
     wear = None
@@ -150,28 +151,28 @@ def _score_ata(disk: Disk) -> tuple[int, list[str], list[str]]:
     if wear is not None and wear > 0:
         score -= min(60, wear)
         if wear >= 80:
-            reasons.append(f"SSD élettartam {wear}%-ban elhasználva")
+            reasons.append(t("health.ata_wear_high", n=wear))
         else:
-            notes.append(f"SSD kopás: {wear}%")
+            notes.append(t("note.ssd_wear", n=wear))
 
     if disk.temp_c is not None:
         if disk.temp_c >= 65:
             score -= 15
-            reasons.append(f"Túlmelegedés ({disk.temp_c:.0f} °C)")
+            reasons.append(t("health.overheat", t=disk.temp_c))
         elif disk.temp_c >= 55:
             score -= 5
-            reasons.append(f"Magas hőmérséklet ({disk.temp_c:.0f} °C)")
+            reasons.append(t("health.hot", t=disk.temp_c))
 
     if disk.smart_ok is False:
         score = min(score, 20)
-        reasons.append("A lemez SMART önellenőrzése sikertelen")
+        reasons.append(t("health.smart_failed"))
 
     if disk.selftest.passed is False:
         score = min(score, 50)
-        reasons.append("Az utolsó önteszt hibával zárult")
+        reasons.append(t("health.selftest_failed"))
 
     if not reasons:
-        notes.append("Nincs hibás szektor")
+        notes.append(t("note.no_bad_sectors"))
     return max(0, min(100, int(round(score)))), reasons, notes
 
 

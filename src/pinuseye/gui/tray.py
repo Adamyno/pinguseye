@@ -4,6 +4,7 @@ from __future__ import annotations
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
 
+from ..i18n import t
 from . import theme
 from .widgets import make_tray_icon
 
@@ -23,7 +24,7 @@ QMenu::separator {{ height: 1px; background: {theme.BORDER}; margin: 5px 8px; }}
 """
 
 
-class KorongTray(QSystemTrayIcon):
+class PinusEyeTray(QSystemTrayIcon):
     def __init__(self, window):
         super().__init__()
         self.window = window
@@ -32,7 +33,7 @@ class KorongTray(QSystemTrayIcon):
         self._menu.setStyleSheet(MENU_QSS)
         self.setContextMenu(self._menu)
         self.setIcon(make_tray_icon(None, None))
-        self.setToolTip("Korong – lemezek egészsége")
+        self.setToolTip(t("tray.no_disks"))
         self.activated.connect(self._on_activated)
         self._rebuild_menu()
 
@@ -47,7 +48,7 @@ class KorongTray(QSystemTrayIcon):
         self._disks = disks
         if not disks:
             self.setIcon(make_tray_icon(None, None))
-            self.setToolTip("Korong – nincs lemez")
+            self.setToolTip(t("tray.no_disks"))
             self._rebuild_menu()
             return
 
@@ -57,36 +58,40 @@ class KorongTray(QSystemTrayIcon):
         worst = min(scores) if scores else None
 
         self.setIcon(make_tray_icon(hottest, worst))
-        lines = ["Korong – lemez állapot"]
+        lines = [t("tray.tooltip_title")]
         for d in disks:
-            t = "–" if d.temp_c is None else f"{d.temp_c:.0f} °C"
-            h = "–" if d.health is None else f"{d.health}% ({d.health_label})"
-            lines.append(f"{d.name}: {t}, {h}")
+            temp = "–" if d.temp_c is None else f"{d.temp_c:.0f} °C"
+            health = "–" if d.health is None else f"{d.health}% ({d.health_label})"
+            lines.append(f"{d.name}: {temp}, {health}")
         self.setToolTip("\n".join(lines))
         self._rebuild_menu()
 
+    def retranslate(self) -> None:
+        """Nyelvváltás: menü és tooltip újrafordítása."""
+        self.set_disks(self._disks)
+
     def _rebuild_menu(self) -> None:
         self._menu.clear()
-        open_act = QAction("Korong megnyitása", self._menu)
+        open_act = QAction(t("tray.open"), self._menu)
         open_act.triggered.connect(self.window.toggle_visibility)
         self._menu.addAction(open_act)
 
         if self._disks:
             self._menu.addSeparator()
             for d in self._disks:
-                t = "–" if d.temp_c is None else f"{d.temp_c:.0f} °C"
-                h = "–" if d.health is None else f"{d.health}%"
-                act = QAction(f"{d.name}   ·   {t}   ·   {h}", self._menu)
+                temp = "–" if d.temp_c is None else f"{d.temp_c:.0f} °C"
+                health = "–" if d.health is None else f"{d.health}%"
+                act = QAction(f"{d.name}   ·   {temp}   ·   {health}", self._menu)
                 act.setEnabled(False)
                 self._menu.addAction(act)
 
         self._menu.addSeparator()
-        ref_act = QAction("Frissítés most", self._menu)
+        ref_act = QAction(t("tray.refresh"), self._menu)
         ref_act.triggered.connect(self.window.refresh)
         self._menu.addAction(ref_act)
 
         self._menu.addSeparator()
-        quit_act = QAction("Kilépés", self._menu)
+        quit_act = QAction(t("tray.quit"), self._menu)
         quit_act.triggered.connect(self._quit)
         self._menu.addAction(quit_act)
 

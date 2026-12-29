@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import sys
 
+from ..i18n import t
 from . import attrs as attrs_mod
 from . import health
 from .model import Disk, SelftestState, SmartAttr
@@ -25,7 +26,7 @@ def find_smartctl() -> str | None:
     global _SMARTCTL
     if _SMARTCTL:
         return _SMARTCTL
-    env = os.environ.get("KORONG_SMARTCTL")
+    env = os.environ.get("PINUSEYE_SMARTCTL")
     cands: list[str] = []
     if env:
         cands.append(env)
@@ -64,7 +65,7 @@ def _exec(cmd: list[str], timeout: int = 40) -> dict | None:
     try:
         p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
     except subprocess.TimeoutExpired:
-        return {"_error": f"időtúllépés ({timeout} mp)"}
+        return {"_error": t("smartctl.timeout", t=timeout)}
     except OSError as e:
         return {"_error": str(e)}
     out = (p.stdout or "").strip()
@@ -75,7 +76,7 @@ def _exec(cmd: list[str], timeout: int = 40) -> dict | None:
                 return data
         except json.JSONDecodeError:
             pass
-    return {"_error": (p.stderr or out or f"smartctl hiba (rc={p.returncode})").strip()[:400]}
+    return {"_error": (p.stderr or out or t("selftest.smartctl_error", code=p.returncode)).strip()[:400]}
 
 
 def _elevated_cmd(args: list[str]) -> list[str] | None:
@@ -92,7 +93,7 @@ def run_smartctl(args: list[str], allow_elevate: bool = True, timeout: int = 40)
     """smartctl -j <args> futtatása; szükség esetén pkexec-kel újrapróbálja."""
     sc = find_smartctl()
     if not sc:
-        return {"_error": "smartctl nem található (telepítsd a smartmontools csomagot)"}
+        return {"_error": t("smartctl.not_found")}
     cmd = [sc, "-j"] + args
     data = _exec(cmd, timeout=timeout)
     if data is None:
@@ -150,7 +151,7 @@ def _parse_ata_selftest(data: dict) -> SelftestState:
     low = s.lower()
     if "in progress" in low:
         st.running = True
-        st.status_text = "Önteszt fut"
+        st.status_text = t("selftest.running")
         if "short" in low:
             st.kind = "short"
         elif "extended" in low or "long" in low:
@@ -167,7 +168,7 @@ def _parse_ata_selftest(data: dict) -> SelftestState:
         tstr = (last.get("type") or {}).get("string", "")
         rstr = (last.get("status") or {}).get("string", "")
         hrs = last.get("lifetime_hours")
-        st.last_result = f"{tstr}: {rstr}" + (f" ({hrs} üzemóra)" if hrs is not None else "")
+        st.last_result = f"{tstr}: {rstr}" + (f" ({t('time.hours', h=hrs)})" if hrs is not None else "")
         if not st.running and st.passed is None:
             st.passed = "without error" in rstr.lower()
     return st
@@ -181,7 +182,7 @@ def _parse_nvme_selftest(data: dict) -> SelftestState:
     if cur_str and cur_str not in ("no self-test in progress", "unknown"):
         st.running = True
         st.kind = "long" if "extended" in cur_str else "short"
-        st.status_text = f"Önteszt fut ({cur_str})"
+        st.status_text = t("selftest.running_kind", kind=cur_str)
     table = log.get("table") or []
     if table:
         last = table[0]
@@ -189,7 +190,7 @@ def _parse_nvme_selftest(data: dict) -> SelftestState:
         res = (last.get("self_test_result") or {})
         rstr = str(res.get("string", ""))
         hrs = last.get("power_on_hours")
-        st.last_result = f"{code}: {rstr}" + (f" ({hrs} üzemóra)" if hrs is not None else "")
+        st.last_result = f"{code}: {rstr}" + (f" ({t('time.hours', h=hrs)})" if hrs is not None else "")
         if not st.running and res.get("value") is not None:
             st.passed = int(res.get("value")) == 0
     if not st.running and not st.status_text:
@@ -209,7 +210,7 @@ def parse_disk(raw: RawDisk, data: dict | None) -> Disk:
                 rotation=raw.rotation, model=raw.model, serial=raw.serial,
                 firmware=raw.rev)
     if not data or data.get("_error"):
-        disk.error = (data or {}).get("_error", "nincs adat")
+        disk.error = (data or {}).get("_error", t("smartctl.no_data"))
         disk.temp_c = sysfs_temperature(raw.device)
         return disk
 
@@ -307,26 +308,26 @@ def start_selftest(device: str, kind: str = "short") -> tuple[bool, str]:
     """Önteszt indítása. kind: short | long | conveyance."""
     kind = kind.lower()
     if kind not in ("short", "long", "conveyance"):
-        return False, f"ismeretlen teszt: {kind}"
+        return False, t("selftest.unknown_kind", kind=kind)
     data = run_smartctl(["-t", kind, device], allow_elevate=True, timeout=SELFTEST_TIMEOUT)
     if data is None:
-        return False, "nem indult el (nincs válasz)"
+        return False, t("selftest.no_response")
     if data.get("_error"):
         return False, str(data["_error"])
     msgs = _messages(data)
     exit_status = int((data.get("smartctl") or {}).get("exit_status", 0) or 0)
     if exit_status & 3:
-        return False, msgs or f"smartctl hiba (exit={exit_status})"
-    return True, f"{kind} önteszt elindítva"
+        return False, msgs or t("selftest.smartctl_error", code=exit_status)
+    return True, t("selftest.started", kind=t(f"selftest.kind.{kind}"))
 
 
 def abort_selftest(device: str) -> tuple[bool, str]:
     data = run_smartctl(["-X", device], allow_elevate=True, timeout=SELFTEST_TIMEOUT)
     if data is None:
-        return False, "nincs válasz"
+        return False, t("selftest.no_response_abort")
     if data.get("_error"):
         return False, str(data["_error"])
     exit_status = int((data.get("smartctl") or {}).get("exit_status", 0) or 0)
     if exit_status & 3:
-        return False, _messages(data) or f"smartctl hiba (exit={exit_status})"
-    return True, "önteszt megszakítva"
+        return False, _messages(data) or t("selftest.smartctl_error", code=exit_status)
+    return True, t("selftest.aborted")

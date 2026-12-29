@@ -1,7 +1,9 @@
-"""Adatmodellek a Korong alkalmazáshoz."""
+"""Adatmodellek a PinusEye alkalmazáshoz."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+
+from ..i18n import decimal_sep, t
 
 
 @dataclass
@@ -70,16 +72,16 @@ class Disk:
     @property
     def kind_label(self) -> str:
         if self.is_nvme:
-            return "NVMe SSD"
+            return t("kind.nvme")
         if self.rotation == 1:
-            return "HDD"
+            return t("kind.hdd")
         if self.rotation == 0:
-            return "SATA SSD"
-        return "Lemez"
+            return t("kind.ssd")
+        return t("kind.disk")
 
 
 def human_bytes(n: float | int | None) -> str:
-    """Emberi formátum: 1.2 TB, 476.9 GB ..."""
+    """Emberi formátum: 1.2 TB, 476.9 GB ... (nyelv szerinti tizedesjel)"""
     if n is None:
         return "–"
     n = float(n)
@@ -87,7 +89,7 @@ def human_bytes(n: float | int | None) -> str:
         if abs(n) < 1000 or unit == "PB":
             if unit == "B":
                 return f"{int(n)} B"
-            return f"{n:.1f} {unit}".replace(".", ",")
+            return f"{n:.1f} {unit}".replace(".", decimal_sep())
         n /= 1000.0
     return f"{n:.1f} PB"
 
@@ -97,5 +99,5 @@ def human_hours(h: int | None) -> str:
         return "–"
     d, rest = divmod(int(h), 24)
     if d == 0:
-        return f"{rest} óra"
-    return f"{d} nap {rest} óra"
+        return t("time.hours", h=rest)
+    return t("time.days_hours", d=d, h=rest)

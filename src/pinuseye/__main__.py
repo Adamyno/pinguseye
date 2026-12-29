@@ -1,4 +1,4 @@
-"""Python csomag: python -m korong"""
+"""Python csomag: python -m pinuseye"""
 import sys
 
 from .gui.app import main

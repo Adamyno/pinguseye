@@ -1,23 +1,31 @@
-"""Főablak: lemezlista, részletes SMART nézet, öntesztek."""
+"""Főablak: lemezlista, részletes SMART nézet, öntesztek, nyelvválasztó."""
 from __future__ import annotations
 
 import time
 
-from PySide6.QtCore import Qt, QThread, QTimer, Signal
+from PySide6.QtCore import QSettings, Qt, QThread, QTimer, Signal
 from PySide6.QtGui import QBrush, QColor
-from PySide6.QtWidgets import (QAbstractItemView, QFrame, QHBoxLayout,
+from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QFrame, QHBoxLayout,
                                QHeaderView, QLabel, QMainWindow, QPushButton,
-                               QProgressBar, QScrollArea, QSizePolicy,
-                               QStatusBar, QTabWidget, QTableWidget,
-                               QTableWidgetItem, QVBoxLayout, QWidget)
+                               QProgressBar, QScrollArea, QStatusBar, QTabWidget,
+                               QTableWidget, QTableWidgetItem, QVBoxLayout,
+                               QWidget)
 
+from .. import i18n
 from ..core.model import Disk, human_bytes, human_hours
 from ..core.smartctl import abort_selftest, collect_disks, start_selftest
+from ..i18n import t
 from . import theme
 from .widgets import DiskCard, HealthRing, StatBox, TempBadge
 
 STATUS_ICON = {"ok": "✓", "warn": "⚠", "fail": "✕"}
-KIND_HU = {"short": "rövid", "long": "hosszú", "conveyance": "szállítási", "extended": "hosszú"}
+
+
+def _kind_label(kind: str) -> str:
+    """Önteszt-típus neve a katalógusból (short/long/conveyance/extended)."""
+    if not kind:
+        return ""
+    return t(f"test.kind.{kind}")
 
 
 class RefreshWorker(QThread):
@@ -52,7 +60,7 @@ class MainWindow(QMainWindow):
 
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("Korong – lemezek egészsége")
+        self.setWindowTitle(t("app.window_title"))
         self.resize(1200, 780)
         self.setMinimumSize(1000, 660)
 
@@ -88,7 +96,7 @@ class MainWindow(QMainWindow):
         outer.setContentsMargins(0, 0, 0, 0)
         outer.setSpacing(0)
 
-        # --- bal oldal: lemezlista
+        # --- bal oldal: lemezlista + nyelvválasztó
         left = QWidget()
         left.setFixedWidth(345)
         left_lay = QVBoxLayout(left)
@@ -96,13 +104,13 @@ class MainWindow(QMainWindow):
         left_lay.setSpacing(10)
 
         head = QHBoxLayout()
-        lbl = QLabel("LEMEZEK")
-        lbl.setObjectName("sectionTitle")
-        head.addWidget(lbl)
+        self.lbl_disks = QLabel(t("ui.disks"))
+        self.lbl_disks.setObjectName("sectionTitle")
+        head.addWidget(self.lbl_disks)
         head.addStretch(1)
-        self.btn_refresh = QPushButton("⟳  Frissítés")
+        self.btn_refresh = QPushButton(t("ui.refresh"))
         self.btn_refresh.setObjectName("flat")
-        self.btn_refresh.setToolTip("SMART adatok újraolvasása")
+        self.btn_refresh.setToolTip(t("ui.refresh_tooltip"))
         self.btn_refresh.clicked.connect(self.refresh)
         head.addWidget(self.btn_refresh)
         left_lay.addLayout(head)
@@ -118,9 +126,26 @@ class MainWindow(QMainWindow):
         self.scroll.setWidget(self.cards_host)
         left_lay.addWidget(self.scroll, 1)
 
-        self.empty_label = QLabel("Lemezek keresése…")
+        self.empty_label = QLabel(t("ui.searching"))
         self.empty_label.setStyleSheet(f"color: {theme.MUTED}; padding: 12px;")
         self.cards_lay.insertWidget(0, self.empty_label)
+
+        # nyelvválasztó a bal panel alján
+        lang_row = QHBoxLayout()
+        lang_row.setSpacing(6)
+        lang_icon = QLabel("🌐")
+        lang_icon.setObjectName("statLabel")
+        self.lang_combo = QComboBox()
+        self.lang_combo.setToolTip(t("ui.language"))
+        for code, native_name in i18n.available_languages():
+            self.lang_combo.addItem(native_name, code)
+        idx = self.lang_combo.findData(i18n.language())
+        if idx >= 0:
+            self.lang_combo.setCurrentIndex(idx)
+        self.lang_combo.currentIndexChanged.connect(self._on_lang_changed)
+        lang_row.addWidget(lang_icon)
+        lang_row.addWidget(self.lang_combo, 1)
+        left_lay.addLayout(lang_row)
 
         outer.addWidget(left)
 
@@ -156,22 +181,22 @@ class MainWindow(QMainWindow):
         tv.setSpacing(4)
         tv.addStretch(1)
         tv.addWidget(self.temp_badge, 0, Qt.AlignHCenter)
-        cap = QLabel("hőmérséklet")
-        cap.setObjectName("statLabel")
-        cap.setAlignment(Qt.AlignHCenter)
-        tv.addWidget(cap)
+        self.temp_caption = QLabel(t("ui.temperature"))
+        self.temp_caption.setObjectName("statLabel")
+        self.temp_caption.setAlignment(Qt.AlignHCenter)
+        tv.addWidget(self.temp_caption)
         tv.addStretch(1)
         header.addLayout(tv)
         right_lay.addLayout(header)
 
-        # statisztika dobózok
+        # statisztika dobozok
         stats = QHBoxLayout()
         stats.setSpacing(8)
-        self.stat_temp = StatBox("HŐMÉRSÉKLET")
-        self.stat_poh = StatBox("BEKAPCSOLVA")
-        self.stat_written = StatBox("ÍRT ADAT")
-        self.stat_read = StatBox("OLVASOTT ADAT")
-        self.stat_cycles = StatBox("BEKAPCSOLÁS")
+        self.stat_temp = StatBox(t("ui.stat_temp"))
+        self.stat_poh = StatBox(t("ui.stat_poh"))
+        self.stat_written = StatBox(t("ui.stat_written"))
+        self.stat_read = StatBox(t("ui.stat_read"))
+        self.stat_cycles = StatBox(t("ui.stat_cycles"))
         for s in (self.stat_temp, self.stat_poh, self.stat_written,
                   self.stat_read, self.stat_cycles):
             stats.addWidget(s, 1)
@@ -179,9 +204,9 @@ class MainWindow(QMainWindow):
 
         # tabok
         self.tabs = QTabWidget()
-        self.tabs.addTab(self._build_smart_tab(), "SMART adatok")
-        self.tabs.addTab(self._build_test_tab(), "Öntesztek")
-        self.tabs.addTab(self._build_surface_tab(), "Felületi teszt")
+        self.tabs.addTab(self._build_smart_tab(), t("tab.smart"))
+        self.tabs.addTab(self._build_test_tab(), t("tab.tests"))
+        self.tabs.addTab(self._build_surface_tab(), t("tab.surface"))
         right_lay.addWidget(self.tabs, 1)
 
         outer.addWidget(right, 1)
@@ -189,7 +214,7 @@ class MainWindow(QMainWindow):
         self.status = QStatusBar()
         self.status.setSizeGripEnabled(False)
         self.setStatusBar(self.status)
-        self.status_label = QLabel("Betöltés…")
+        self.status_label = QLabel(t("status.loading"))
         self.status.addWidget(self.status_label)
 
     def _build_smart_tab(self) -> QWidget:
@@ -199,8 +224,7 @@ class MainWindow(QMainWindow):
         lay.setSpacing(8)
 
         self.table = QTableWidget(0, 7)
-        self.table.setHorizontalHeaderLabels(
-            ["#", "Attribútum", "Érték", "Legrosszabb", "Küszöb", "Nyers érték", "Állapot"])
+        self.table.setHorizontalHeaderLabels(self._table_headers())
         self.table.verticalHeader().setVisible(False)
         self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
         self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
@@ -217,8 +241,14 @@ class MainWindow(QMainWindow):
 
         self.attr_note = QLabel("")
         self.attr_note.setObjectName("statLabel")
+        self.attr_note.setWordWrap(True)
         lay.addWidget(self.attr_note)
         return tab
+
+    @staticmethod
+    def _table_headers() -> list[str]:
+        return [t("table.idx"), t("table.attr"), t("table.value"), t("table.worst"),
+                t("table.thresh"), t("table.raw"), t("table.status")]
 
     def _build_test_tab(self) -> QWidget:
         tab = QWidget()
@@ -226,26 +256,22 @@ class MainWindow(QMainWindow):
         lay.setContentsMargins(20, 18, 20, 18)
         lay.setSpacing(12)
 
-        h = QLabel("SMART önteszt")
-        h.setObjectName("testHeading")
-        lay.addWidget(h)
-        t = QLabel(
-            "A lemez beépített öndiagnosztikája. Csak olvassa a lemezt, adatot nem módosít. "
-            "A rövid teszt a vezérlőt és a mechanikát ellenőrzi (SSD-n másodpercek, HDD-n 1–2 perc), "
-            "a hosszú a teljes felületet végigolvassa (HDD-n akár órákig is tarthat)."
-        )
-        t.setObjectName("testText")
-        t.setWordWrap(True)
-        lay.addWidget(t)
+        self.test_heading = QLabel(t("test.heading"))
+        self.test_heading.setObjectName("testHeading")
+        lay.addWidget(self.test_heading)
+        self.test_intro = QLabel(t("test.intro"))
+        self.test_intro.setObjectName("testText")
+        self.test_intro.setWordWrap(True)
+        lay.addWidget(self.test_intro)
 
         btns = QHBoxLayout()
         btns.setSpacing(8)
-        self.btn_short = QPushButton("Rövid önteszt")
+        self.btn_short = QPushButton(t("test.short"))
         self.btn_short.setObjectName("primary")
         self.btn_short.clicked.connect(lambda: self._start_test("short"))
-        self.btn_long = QPushButton("Hosszú önteszt")
+        self.btn_long = QPushButton(t("test.long"))
         self.btn_long.clicked.connect(lambda: self._start_test("long"))
-        self.btn_abort = QPushButton("Megszakítás")
+        self.btn_abort = QPushButton(t("test.abort"))
         self.btn_abort.setObjectName("danger")
         self.btn_abort.clicked.connect(self._abort_test)
         btns.addWidget(self.btn_short)
@@ -259,7 +285,7 @@ class MainWindow(QMainWindow):
         cl = QVBoxLayout(card)
         cl.setContentsMargins(16, 14, 16, 14)
         cl.setSpacing(8)
-        self.test_status = QLabel("Nincs futó önteszt")
+        self.test_status = QLabel(t("test.idle"))
         self.test_status.setStyleSheet("font-weight: 600; font-size: 11pt;")
         self.test_bar = QProgressBar()
         self.test_bar.setObjectName("testBar")
@@ -279,11 +305,10 @@ class MainWindow(QMainWindow):
         self.test_msg.setWordWrap(True)
         lay.addWidget(self.test_msg)
 
-        hint = QLabel("A teszt indításához és megszakításához rendszergazdai jog kell – "
-                      "a program a pkexec/polkit felületen kéri (felugró jelszóablak).")
-        hint.setObjectName("statLabel")
-        hint.setWordWrap(True)
-        lay.addWidget(hint)
+        self.test_hint = QLabel(t("test.hint"))
+        self.test_hint.setObjectName("statLabel")
+        self.test_hint.setWordWrap(True)
+        lay.addWidget(self.test_hint)
         lay.addStretch(1)
         return tab
 
@@ -293,24 +318,66 @@ class MainWindow(QMainWindow):
         lay.setContentsMargins(20, 18, 20, 18)
         lay.setSpacing(10)
 
-        h = QLabel("Felületi teszt és javítás")
-        h.setObjectName("testHeading")
-        lay.addWidget(h)
+        self.surface_heading = QLabel(t("surface.heading"))
+        self.surface_heading.setObjectName("testHeading")
+        lay.addWidget(self.surface_heading)
 
-        body = QLabel(
-            "Következő mérföldkő (még nincs kész):\n\n"
-            "•  Blokkonkénti olvasási teszt színes térképpel – zöld: hibátlan, sárga: lassú, piros: olvashatatlan blokk\n"
-            "•  Írási / frissítési teszt (refresh): minden blokk visszaírása – a függőben lévő szektorokat a lemez áthelyezi\n"
-            "•  Javítás (repair): csak a hibás blokkok újraírása, előtte egyértelmű adatvesztés-figyelmeztetéssel\n"
-            "•  Sebesség, hátralévő idő, szüneteltetés\n\n"
-            "Fontos: a nyers blokk-írás megkerüli a fájlrendszert, ezért csak nem csatolt (unmountolt) "
-            "lemezen vagy partíción biztonságos. Csatolt köteten csak olvasási teszt futhat."
-        )
-        body.setWordWrap(True)
-        body.setObjectName("testText")
-        lay.addWidget(body)
+        self.surface_body = QLabel(t("surface.body"))
+        self.surface_body.setWordWrap(True)
+        self.surface_body.setObjectName("testText")
+        lay.addWidget(self.surface_body)
         lay.addStretch(1)
         return tab
+
+    # ------------------------------------------------------------------ nyelv
+    def _on_lang_changed(self, index: int) -> None:
+        code = self.lang_combo.itemData(index)
+        if code and code != i18n.language():
+            self.set_language(code)
+
+    def set_language(self, code: str) -> None:
+        """Nyelv váltása futás közben: mentés, felület újrafordítása."""
+        code = i18n.set_language(code)
+        QSettings().setValue("language", code)
+        idx = self.lang_combo.findData(code)
+        if idx >= 0 and idx != self.lang_combo.currentIndex():
+            self.lang_combo.blockSignals(True)
+            self.lang_combo.setCurrentIndex(idx)
+            self.lang_combo.blockSignals(False)
+        self.retranslate()
+        if self.tray is not None:
+            self.tray.retranslate()
+        self.disksChanged.emit(self.disks)
+
+    def retranslate(self) -> None:
+        """Minden statikus felirat újrafordítása (nyelvváltás után)."""
+        self.setWindowTitle(t("app.window_title"))
+        self.lbl_disks.setText(t("ui.disks"))
+        self.btn_refresh.setText(t("ui.refresh"))
+        self.btn_refresh.setToolTip(t("ui.refresh_tooltip"))
+        self.empty_label.setText(t("ui.no_disks") if not self.disks else t("ui.searching"))
+        self.temp_caption.setText(t("ui.temperature"))
+        self.lang_combo.setToolTip(t("ui.language"))
+        self.stat_temp.set_caption(t("ui.stat_temp"))
+        self.stat_poh.set_caption(t("ui.stat_poh"))
+        self.stat_written.set_caption(t("ui.stat_written"))
+        self.stat_read.set_caption(t("ui.stat_read"))
+        self.stat_cycles.set_caption(t("ui.stat_cycles"))
+        self.tabs.setTabText(0, t("tab.smart"))
+        self.tabs.setTabText(1, t("tab.tests"))
+        self.tabs.setTabText(2, t("tab.surface"))
+        self.table.setHorizontalHeaderLabels(self._table_headers())
+        self.test_heading.setText(t("test.heading"))
+        self.test_intro.setText(t("test.intro"))
+        self.btn_short.setText(t("test.short"))
+        self.btn_long.setText(t("test.long"))
+        self.btn_abort.setText(t("test.abort"))
+        self.test_hint.setText(t("test.hint"))
+        self.surface_heading.setText(t("surface.heading"))
+        self.surface_body.setText(t("surface.body"))
+        self._rebuild_cards(self.disks)
+        self._update_detail()
+        self._update_status()
 
     # --------------------------------------------------------------- adatfolyam
     def refresh(self) -> None:
@@ -326,7 +393,7 @@ class MainWindow(QMainWindow):
     def _on_refresh_done(self, disks: list, err: str) -> None:
         self.btn_refresh.setEnabled(True)
         if err:
-            self.status_label.setText(f"Hiba az adatok olvasásakor: {err}")
+            self.status_label.setText(t("status.error", err=err))
             return
         self._last_update = time.time()
         self.disks = disks
@@ -336,6 +403,7 @@ class MainWindow(QMainWindow):
         self._apply_selection()
         self._update_detail()
         self._check_alerts(disks)
+        self._update_status()
         self.disksChanged.emit(disks)
 
         running = any(d.selftest.running for d in disks)
@@ -344,10 +412,16 @@ class MainWindow(QMainWindow):
         elif not running and self._fast_timer.isActive():
             self._fast_timer.stop()
 
-        src = "smartctl"
-        self.status_label.setText(
-            f"Utolsó frissítés: {time.strftime('%H:%M:%S')}   ·   {len(disks)} lemez   ·   forrás: {src}"
-        )
+    def _update_status(self) -> None:
+        if self._last_update is None:
+            self.status_label.setText(t("status.loading"))
+            return
+        self.status_label.setText(t(
+            "status.last_update",
+            time=time.strftime("%H:%M:%S", time.localtime(self._last_update)),
+            n=len(self.disks),
+            src="smartctl",
+        ))
 
     def _rebuild_cards(self, disks: list[Disk]) -> None:
         bar_pos = self.scroll.verticalScrollBar().value()
@@ -356,8 +430,7 @@ class MainWindow(QMainWindow):
             c.deleteLater()
         self.cards.clear()
         self.empty_label.setVisible(not disks)
-        if not disks:
-            self.empty_label.setText("Nem található lemez (smartmontools telepítve van?)")
+        self.empty_label.setText(t("ui.no_disks") if not disks else t("ui.searching"))
         for d in disks:
             card = DiskCard(d)
             card.clicked.connect(self._select_device)
@@ -383,7 +456,7 @@ class MainWindow(QMainWindow):
     def _update_detail(self) -> None:
         disk = self._current_disk()
         if disk is None:
-            self.title.setText("Nincs lemez")
+            self.title.setText(t("ui.no_disk"))
             self.subtitle.setText("")
             self.reason.setText("")
             self.ring.set_value(None, "")
@@ -399,7 +472,7 @@ class MainWindow(QMainWindow):
         if disk.firmware:
             parts.append(f"FW {disk.firmware}")
         if disk.host:
-            parts.append(f"gép: {disk.host}")
+            parts.append(t("ui.host", host=disk.host))
         self.subtitle.setText("  ·  ".join(parts))
         self.ring.set_value(disk.health, disk.health_label)
         self.temp_badge.set_temp(disk.temp_c)
@@ -419,12 +492,12 @@ class MainWindow(QMainWindow):
         self.reason.style().polish(self.reason)
 
         self.stat_temp.set_value("–" if disk.temp_c is None else f"{disk.temp_c:.0f} °C",
-                                 "A lemez aktuális hőmérséklete (SMART / hwmon)")
-        self.stat_poh.set_value(human_hours(disk.power_on_hours), "Összes bekapcsolt idő")
-        self.stat_written.set_value(human_bytes(disk.data_written_bytes), "Összes írt adatmennyiség")
-        self.stat_read.set_value(human_bytes(disk.data_read_bytes), "Összes olvasott adatmennyiség")
+                                 t("tip.temp"))
+        self.stat_poh.set_value(human_hours(disk.power_on_hours), t("tip.poh"))
+        self.stat_written.set_value(human_bytes(disk.data_written_bytes), t("tip.written"))
+        self.stat_read.set_value(human_bytes(disk.data_read_bytes), t("tip.read"))
         self.stat_cycles.set_value("–" if disk.power_cycles is None else str(disk.power_cycles),
-                                   "Bekapcsolási ciklusok száma")
+                                   t("tip.cycles"))
 
         self._fill_table(disk)
         self._update_test_tab(disk)
@@ -469,16 +542,7 @@ class MainWindow(QMainWindow):
                     it.setBackground(brush)
                 self.table.setItem(row, col, it)
 
-        if disk.is_nvme:
-            self.attr_note.setText(
-                "NVMe SMART napló – a „Nyers érték” oszlop a specifikáció szerinti érték "
-                "(az adatmennyiség 512 000 bájtos egységekben)."
-            )
-        else:
-            self.attr_note.setText(
-                "ATA SMART attribútumok – az „Érték” a gyártó által normalizált 0–100-as pontszám, "
-                "a „Nyers érték” a tényleges számláló. A sorokra mutatva magyarázat jelenik meg."
-            )
+        self.attr_note.setText(t("note.table_nvme") if disk.is_nvme else t("note.table_ata"))
 
     def _update_test_tab(self, disk: Disk) -> None:
         st = disk.selftest
@@ -488,18 +552,17 @@ class MainWindow(QMainWindow):
         self.btn_abort.setEnabled(st.running)
 
         if st.running:
-            kind = KIND_HU.get(st.kind, st.kind or "önteszt")
-            self.test_status.setText(f"⏳ {kind.capitalize()} önteszt fut…")
+            kind = _kind_label(st.kind)
+            self.test_status.setText(t("test.running", kind=kind))
             self.test_status.setStyleSheet(f"font-weight: 600; font-size: 11pt; color: {theme.ACCENT};")
             self.test_bar.setVisible(True)
             self.test_bar.setRange(0, 0)  # határozatlan: a smartctl nem ad százalékot
-            if st.status_text and st.status_text != "Önteszt fut":
+            if st.status_text and st.status_text != t("selftest.running"):
                 self.test_result.setText(st.status_text)
             else:
-                self.test_result.setText("A lemez dolgozik. Az eredmény a teszt végén jelenik meg; "
-                                         "az ablak nyitva hagyása nem szükséges.")
+                self.test_result.setText(t("test.running_detail"))
         else:
-            self.test_status.setText("Nincs futó önteszt")
+            self.test_status.setText(t("test.idle"))
             self.test_status.setStyleSheet("font-weight: 600; font-size: 11pt;")
             self.test_bar.setVisible(False)
             self.test_bar.setRange(0, 100)
@@ -507,12 +570,13 @@ class MainWindow(QMainWindow):
             if st.last_result:
                 mark = "✓" if st.passed else ("✕" if st.passed is False else "•")
                 color = theme.GREEN if st.passed else (theme.RED if st.passed is False else theme.MUTED)
-                self.test_result.setText(f"<span style='color:{color}'>{mark}</span>  "
-                                         f"Utolsó eredmény: {st.last_result}")
+                self.test_result.setText(
+                    f"<span style='color:{color}'>{mark}</span>  "
+                    + t("test.last_result", r=st.last_result))
             elif disk.error:
                 self.test_result.setText(disk.error)
             else:
-                self.test_result.setText("Ehhez a lemezhez még nem készült önteszt.")
+                self.test_result.setText(t("test.no_history"))
         if time.time() > self._test_msg_until:
             self.test_msg.setText("")
 
@@ -521,14 +585,14 @@ class MainWindow(QMainWindow):
         disk = self._current_disk()
         if disk is None:
             return
-        self._set_test_msg(f"⏳ {KIND_HU.get(kind, kind).capitalize()} önteszt indítása…", theme.MUTED)
+        self._set_test_msg(t("test.starting", kind=_kind_label(kind).lower()), theme.MUTED)
         self._run_action(start_selftest, disk.device, kind)
 
     def _abort_test(self) -> None:
         disk = self._current_disk()
         if disk is None:
             return
-        self._set_test_msg("⏳ Önteszt megszakítása…", theme.MUTED)
+        self._set_test_msg(t("test.aborting"), theme.MUTED)
         self._run_action(abort_selftest, disk.device)
 
     def _run_action(self, fn, *args) -> None:
@@ -560,14 +624,14 @@ class MainWindow(QMainWindow):
                 continue
             problems: list[str] = []
             if d.health is not None and d.health < 70 and (prev[0] is None or d.health < prev[0]):
-                problems.append(f"egészség {d.health}% ({d.health_label})")
+                problems.append(t("alert.health", health=d.health, label=d.health_label))
             if len(d.health_reasons) > len(prev[1]):
                 new = [r for r in d.health_reasons if r not in prev[1]]
                 problems.extend(new)
             if d.temp_c is not None and d.temp_c >= 65 and d.temp_c > prev[2] + 2:
-                problems.append(f"hőmérséklet {d.temp_c:.0f} °C")
+                problems.append(t("alert.temp", t=d.temp_c))
             if problems and self.tray is not None:
-                self.tray.notify(f"Korong – {d.model or d.name}",
+                self.tray.notify(t("alert.title", model=d.model or d.name),
                                  " · ".join(problems), warning=True)
 
     # ------------------------------------------------------------------ ablak
@@ -583,10 +647,7 @@ class MainWindow(QMainWindow):
         if self.tray is not None and self.tray.isVisible():
             event.ignore()
             self.hide()
-            self.tray.notify(
-                "Korong még fut",
-                "A tálcaikonon tovább figyeli a lemezeket. Kilépés: jobb klikk a tálcaikonon → Kilépés.",
-                warning=False,
-            )
+            self.tray.notify(t("notify.still_running_title"),
+                             t("notify.still_running_body"), warning=False)
         else:
             event.accept()

@@ -1,33 +1,33 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <component type="desktop-application">
-  <id>org.korong.Korong</id>
+  <id>io.github.Adamyno.PinusEye</id>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>MIT</project_license>
-  <name>Korong</name>
+  <name>PinusEye</name>
   <summary>Disk health monitor with tray icon</summary>
   <summary xml:lang="hu">Lemezegészség-figyelő tálcaikonnal</summary>
   <description>
-    <p>Korong monitors the health of your hard drives and SSDs: SMART attributes and
+    <p>PinusEye monitors the health of your hard drives and SSDs: SMART attributes and
     temperature, a transparent 0–100 health score, SMART self-tests, and a tray icon
     that shows the hottest drive's temperature. NVMe and SATA drives are supported
     through smartmontools; data is read with smartctl's JSON output.</p>
-    <p xml:lang="hu">A Korong figyeli a merevlemezek és SSD-k állapotát: SMART attribútumok és
+    <p xml:lang="hu">A PinusEye figyeli a merevlemezek és SSD-k állapotát: SMART attribútumok és
     hőmérséklet, átlátható 0–100-as egészség-pontszám, SMART öntesztek, valamint tálcaikon,
     amely a legmelegebb lemez hőmérsékletét mutatja. NVMe és SATA lemezeket támogat a
     smartmontools segítségével, az adatokat a smartctl JSON kimenetéből olvassa.</p>
   </description>
-  <launchable type="desktop-id">org.korong.Korong.desktop</launchable>
+  <launchable type="desktop-id">io.github.Adamyno.PinusEye.desktop</launchable>
   <provides>
-    <binary>korong</binary>
+    <binary>pinuseye</binary>
   </provides>
   <categories>
     <category>System</category>
     <category>Monitor</category>
   </categories>
-  <developer id="org.korong">
+  <developer id="org.pinuseye">
     <name>Adam</name>
   </developer>
-  <url type="homepage">https://github.com/USERNAME/korong</url>
+  <url type="homepage">https://github.com/Adamyno/pinuseye</url>
   <releases>
     <release version="0.1.0" date="2026-12-29">
       <description>

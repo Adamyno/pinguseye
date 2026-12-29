@@ -1,3 +1,0 @@
-#!/bin/sh
-# Korong indító (rendszer-Python, PySide6 a disztribúcióból)
-exec python3 -m korong "$@"

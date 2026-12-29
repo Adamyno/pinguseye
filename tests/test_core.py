@@ -1,4 +1,4 @@
-"""Egységtesztek a Korong magjához (hálózat és valódi lemez nélkül)."""
+"""Egységtesztek a PinusEye magjához (hálózat és valódi lemez nélkül)."""
 from __future__ import annotations
 
 import os
@@ -7,10 +7,13 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
-from korong.core import health  # noqa: E402
-from korong.core.model import Disk, SelftestState, SmartAttr  # noqa: E402
-from korong.core.smartctl import parse_disk  # noqa: E402
-from korong.core.sysinfo import RawDisk  # noqa: E402
+from pinuseye import i18n  # noqa: E402
+from pinuseye.core import health  # noqa: E402
+from pinuseye.core.model import Disk, SelftestState, SmartAttr  # noqa: E402
+from pinuseye.core.smartctl import parse_disk  # noqa: E402
+from pinuseye.core.sysinfo import RawDisk  # noqa: E402
+
+i18n.set_language("en")  # a tesztek angol katalógussal futnak
 
 
 def ata_attr(aid: int, name: str, value: int, worst: int, thresh: int, raw: int) -> dict:
@@ -73,30 +76,30 @@ class NvmeTests(unittest.TestCase):
         d = parse_disk(RAW_NVME, nvme_data())
         self.assertTrue(d.is_nvme)
         self.assertEqual(d.health, 98)  # 100 - 2% elhasználtság
-        self.assertEqual(d.health_label, "Kiváló")
+        self.assertEqual(d.health_label, "Excellent")
         self.assertEqual(d.temp_c, 38.0)
         self.assertEqual(d.power_on_hours, 240)
         self.assertEqual(d.data_written_bytes, 2000 * 512000)
         self.assertEqual(d.selftest.passed, True)
         self.assertIn("Short", d.selftest.last_result)
-        self.assertTrue(any(a.name.startswith("Élettartam") for a in d.attrs))
+        self.assertTrue(any(a.name.startswith("Percentage used") for a in d.attrs))
         self.assertEqual(d.health_reasons, [])
 
     def test_media_errors_lower_score(self):
         d = parse_disk(RAW_NVME, nvme_data(media_errors=3))
         self.assertEqual(d.health, 100 - 2 - 8 - 12)  # kopás 2% + médiahiba penalty
-        self.assertTrue(any("médiahiba" in r for r in d.health_reasons))
+        self.assertTrue(any("media error" in r for r in d.health_reasons))
 
     def test_critical_warning_caps_score(self):
         d = parse_disk(RAW_NVME, nvme_data(critical_warning=0x04, percentage_used=60))
         self.assertLessEqual(d.health, 45)
-        self.assertEqual(d.health_label, "Kritikus")
+        self.assertEqual(d.health_label, "Critical")
 
     def test_high_wear(self):
         d = parse_disk(RAW_NVME, nvme_data(percentage_used=90))
         self.assertEqual(d.health, 40)  # a kopás-penalty maximum 60 pont
-        self.assertEqual(d.health_label, "Kritikus")
-        self.assertTrue(any("elhasználva" in r for r in d.health_reasons))
+        self.assertEqual(d.health_label, "Critical")
+        self.assertTrue(any("used" in r for r in d.health_reasons))
 
     def test_selftest_running(self):
         data = nvme_data()
@@ -133,7 +136,7 @@ class AtaTests(unittest.TestCase):
         attrs[4] = ata_attr(197, "Current_Pending_Sector", 90, 90, 0, 2)
         d = parse_disk(RAW_SATA, ata_data(attrs))
         self.assertEqual(d.health, 75)
-        self.assertTrue(any("függőben" in r for r in d.health_reasons))
+        self.assertTrue(any("pending" in r for r in d.health_reasons))
         pending = [a for a in d.attrs if a.id == 197][0]
         self.assertEqual(pending.status, "fail")
 
@@ -143,8 +146,8 @@ class AtaTests(unittest.TestCase):
         attrs[0] = ata_attr(5, "Reallocated_Sector_Ct", 98, 98, 10, 2)
         d = parse_disk(RAW_SATA, ata_data(attrs))
         self.assertEqual(d.health, 90)  # 100 - 6 = 94, de cap 90
-        self.assertEqual(d.health_label, "Jó")
-        self.assertTrue(any("áthelyezett" in r for r in d.health_reasons))
+        self.assertEqual(d.health_label, "Good")
+        self.assertTrue(any("reallocated" in r for r in d.health_reasons))
 
     def test_reallocated_only(self):
         attrs = self.base_attrs()
@@ -184,15 +187,61 @@ class RobustnessTests(unittest.TestCase):
         self.assertIsNone(d.health)
 
     def test_health_labels(self):
-        self.assertEqual(health.label_for(100), "Kiváló")
-        self.assertEqual(health.label_for(85), "Jó")
-        self.assertEqual(health.label_for(70), "Figyelem")
-        self.assertEqual(health.label_for(50), "Gyenge")
-        self.assertEqual(health.label_for(0), "Kritikus")
+        self.assertEqual(health.label_for(100), "Excellent")
+        self.assertEqual(health.label_for(85), "Good")
+        self.assertEqual(health.label_for(70), "Attention")
+        self.assertEqual(health.label_for(50), "Poor")
+        self.assertEqual(health.label_for(0), "Critical")
 
     def test_empty_disk_evaluate(self):
         d = health.evaluate(Disk(device="/dev/x", name="x"))
         self.assertEqual(d.health, 100)
+
+
+class I18nTests(unittest.TestCase):
+    def tearDown(self):
+        i18n.set_language("en")
+
+    def test_all_locales_complete(self):
+        keys = i18n.all_keys()
+        self.assertGreater(len(keys), 100)
+        for code, _native in i18n.available_languages():
+            cat = i18n._load(code)
+            self.assertEqual(set(cat), keys, f"{code}: hiányzó/többlet kulcsok")
+            for k, v in cat.items():
+                self.assertTrue(str(v).strip(), f"{code}:{k} üres")
+
+    def test_switch_language(self):
+        self.assertEqual(i18n.set_language("hu"), "hu")
+        self.assertEqual(health.label_for(100), "Kiváló")
+        self.assertIn("függőben", i18n.t("health.ata_pending", n=2))
+        self.assertEqual(i18n.set_language("de"), "de")
+        self.assertEqual(health.label_for(100), "Sehr gut")
+        self.assertEqual(i18n.set_language("zh"), "zh")
+        self.assertEqual(health.label_for(100), "优秀")
+
+    def test_normalize(self):
+        self.assertEqual(i18n.normalize("hu_HU.UTF-8"), "hu")
+        self.assertEqual(i18n.normalize("de-AT"), "de")
+        self.assertEqual(i18n.normalize("zh_CN"), "zh")
+        self.assertEqual(i18n.normalize("xx_YY"), "en")
+        self.assertEqual(i18n.normalize(None), "en")
+
+    def test_decimal_separator_and_units(self):
+        from pinuseye.core.model import human_bytes, human_hours
+        i18n.set_language("en")
+        self.assertEqual(human_bytes(1500), "1.5 KB")
+        self.assertEqual(human_hours(30), "1 d 6 h")
+        self.assertEqual(human_hours(5), "5 h")
+        i18n.set_language("hu")
+        self.assertEqual(human_bytes(1500), "1,5 KB")
+        self.assertEqual(human_hours(30), "1 nap 6 óra")
+        self.assertEqual(human_hours(5), "5 óra")
+
+    def test_missing_key_returns_key(self):
+        i18n.set_language("hu")
+        self.assertEqual(i18n.t("nincs.ilyen.kulcs"), "nincs.ilyen.kulcs")
+        self.assertEqual(i18n.t("health.ata_pending", n=1), "1 függőben lévő szektor")
 
 
 if __name__ == "__main__":
