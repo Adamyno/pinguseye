@@ -165,3 +165,5 @@ PYTHONPATH=src QT_QPA_PLATFORM=offscreen .venv/bin/python tools/shot.py out.png
   folyamatjelző.
 - Történelmi adat, riasztási csatorna (e-mail/Telegram), szerver-kliens még nincs.
 - Az ATA SMART kiolvasás függ a `pkexec` működésétől (egyes disztribúciókon polkit szabály kell).
+
+![Korong képernyőkép](docs/screenshot.png)
