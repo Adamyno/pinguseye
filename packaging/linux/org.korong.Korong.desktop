@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=Korong
+GenericName=Disk Health Monitor
+GenericName[hu]=Lemezegészség-figyelő
+Comment=SMART monitoring, disk health, self-tests and tray temperature icon
+Comment[hu]=SMART figyelő, lemezegészség, öntesztek és hőmérséklet a tálcán
+Exec=korong
+Icon=org.korong.Korong
+Terminal=false
+Categories=System;Monitor;
+Keywords=disk;smart;hdd;ssd;nvme;temperature;health;disk monitor;
+Keywords[hu]=lemez;smart;hdd;ssd;nvme;hőmérséklet;egészség;lemezfigyelő;
+StartupNotify=true
+X-GNOME-UsesNotifications=true

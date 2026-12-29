@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "korong"
+version = "0.1.0"
+description = "Lemezegészség-figyelő (SMART monitor) asztali alkalmazás Linuxra és Windowsra"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = ["PySide6>=6.6"]
+
+[project.scripts]
+korong = "korong.gui.app:main"
+
+[project.gui-scripts]
+korong-gui = "korong.gui.app:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

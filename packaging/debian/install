@@ -1,0 +1,4 @@
+packaging/linux/korong-launcher usr/bin/korong
+packaging/linux/org.korong.Korong.desktop usr/share/applications/org.korong.Korong.desktop
+packaging/linux/org.korong.Korong.svg usr/share/icons/hicolor/scalable/apps/org.korong.Korong.svg
+packaging/linux/org.korong.Korong.metainfo.xml usr/share/metainfo/org.korong.Korong.metainfo.xml

@@ -1,0 +1,18 @@
+Source: korong
+Section: utils
+Priority: optional
+Maintainer: Adam <adam@example.invalid>
+Build-Depends: debhelper-compat (= 13), dh-python, python3-all, python3-setuptools,
+ pybuild-plugin-pyproject
+Standards-Version: 4.7.0
+Homepage: https://github.com/USERNAME/korong
+Rules-Requires-Root: no
+
+Package: korong
+Architecture: all
+Depends: ${python3:Depends}, ${misc:Depends}, smartmontools, pkexec | policykit-1,
+ python3-pyside6.qtwidgets, python3-pyside6.qtgui, python3-pyside6.qtcore
+Description: disk health monitor with tray icon (SMART)
+ Korong monitors hard drives and SSDs: SMART attributes, temperature, a
+ transparent 0-100 health score, SMART self-tests and a tray icon showing
+ the temperature. Uses smartmontools (smartctl JSON output).
