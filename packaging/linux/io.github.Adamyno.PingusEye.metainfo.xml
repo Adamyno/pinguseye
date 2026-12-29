@@ -29,6 +29,11 @@
   </developer>
   <url type="homepage">https://github.com/Adamyno/pinguseye</url>
   <releases>
+    <release version="0.2.0" date="2026-12-29">
+      <description>
+        <p>Light/dark theme, °C/°F temperature units, hamburger settings menu, redesigned stat cards, tray icon without the degree sign.</p>
+      </description>
+    </release>
     <release version="0.1.0" date="2026-12-29">
       <description>
         <p>First public prototype: tray icon, health score, SMART attribute view, self-tests (NVMe + ATA).</p>

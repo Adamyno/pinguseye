@@ -6,6 +6,7 @@ from PySide6.QtGui import QColor, QFont, QFontMetricsF, QIcon, QPainter, QPen, Q
 from PySide6.QtWidgets import (QFrame, QHBoxLayout, QLabel, QProgressBar,
                                QSizePolicy, QVBoxLayout, QWidget)
 
+from ..core import units
 from ..core.model import Disk, human_bytes
 from . import theme
 
@@ -67,20 +68,25 @@ class HealthRing(QWidget):
 
 
 class StatBox(QFrame):
-    """Kis statisztika-doboz (címke + érték)."""
+    """Statisztika-kártya: a típus (címke) felül, az érték középen."""
 
     def __init__(self, label: str, parent: QWidget | None = None):
         super().__init__(parent)
         self.setObjectName("statBox")
+        self.setMinimumHeight(86)
+        self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
         lay = QVBoxLayout(self)
-        lay.setContentsMargins(12, 8, 12, 8)
-        lay.setSpacing(1)
-        self.value_label = QLabel("–")
-        self.value_label.setObjectName("statValue")
+        lay.setContentsMargins(10, 8, 10, 8)
+        lay.setSpacing(2)
         self.caption = QLabel(label)
         self.caption.setObjectName("statLabel")
-        lay.addWidget(self.value_label)
+        self.caption.setAlignment(Qt.AlignHCenter | Qt.AlignTop)
+        self.value_label = QLabel("–")
+        self.value_label.setObjectName("statValue")
+        self.value_label.setAlignment(Qt.AlignCenter)
+        self.value_label.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
         lay.addWidget(self.caption)
+        lay.addWidget(self.value_label, 1)
 
     def set_caption(self, text: str) -> None:
         self.caption.setText(text)
@@ -100,10 +106,7 @@ class TempBadge(QLabel):
         c = QColor(color)
         bg = QColor(c)
         bg.setAlpha(32)
-        if temp is None:
-            self.setText("– °C")
-        else:
-            self.setText(f"{temp:.0f} °C")
+        self.setText(units.fmt_temp(temp))
         self.setStyleSheet(
             f"QLabel {{ color: {color}; background: rgba({bg.red()},{bg.green()},{bg.blue()},{bg.alpha()});"
             f" border-radius: 13px; padding: 5px 12px; font-weight: 700; font-size: 11pt; }}"
@@ -167,7 +170,7 @@ class DiskCard(QFrame):
         name = disk.model or disk.name
         self.title.setText(name[:34] + ("…" if len(name) > 34 else ""))
         self.title.setToolTip(f"{disk.model}\n{disk.serial}")
-        temp_txt = "– °C" if disk.temp_c is None else f"{disk.temp_c:.0f} °C"
+        temp_txt = units.fmt_temp(disk.temp_c)
         self.temp.setText(temp_txt)
         self.temp.setStyleSheet(f"color: {theme.temp_color(disk.temp_c)}; font-weight: 700; font-size: 11pt;")
         tport = (disk.transport or "").upper() or "?"
@@ -209,32 +212,37 @@ class DiskCard(QFrame):
         super().mousePressEvent(event)
 
 
-def make_tray_pixmap(temp: float | None, score: int | None, size: int = 64) -> QPixmap:
-    """Tálcaikon: hőmérséklet számjegyekkel + egészség-sáv."""
+def make_tray_pixmap(temp: float | None, score: int | None, size: int = 64,
+                     unit: str | None = None) -> QPixmap:
+    """Tálcaikon: hőmérséklet számjegyekkel (fokjel nélkül) + egészség-sáv.
+
+    A ``temp`` Celsius-fokban értendő; a megjelenítés a ``unit`` (alapból az
+    aktuális beállítás) szerint történik.
+    """
     pm = QPixmap(size, size)
     pm.fill(Qt.transparent)
     p = QPainter(pm)
     p.setRenderHint(QPainter.Antialiasing)
 
     bg = QRectF(1.5, 1.5, size - 3, size - 3)
-    p.setBrush(QColor("#11171e"))
-    p.setPen(QPen(QColor("#33414f"), 2))
+    p.setBrush(QColor(theme.TRAY_BG))
+    p.setPen(QPen(QColor(theme.TRAY_BORDER), 2))
     p.drawRoundedRect(bg, size * 0.22, size * 0.22)
 
     tcolor = theme.temp_color(temp)
     f = QFont("DejaVu Sans")
-    f.setPixelSize(int(size * 0.40))
+    text = "–" if temp is None else units.fmt_temp(temp, unit, with_unit=False)
+    f.setPixelSize(int(size * (0.34 if len(text) >= 3 else 0.40)))
     f.setBold(True)
     p.setFont(f)
     p.setPen(QColor(tcolor))
-    text = "–" if temp is None else f"{temp:.0f}°"
     p.drawText(QRectF(0, size * 0.10, size, size * 0.50), Qt.AlignCenter, text)
 
     # egészség-sáv
     bar_x, bar_w = size * 0.16, size * 0.68
     bar_y, bar_h = size * 0.70, size * 0.13
     p.setPen(Qt.NoPen)
-    p.setBrush(QColor("#26303b"))
+    p.setBrush(QColor(theme.TRAY_TRACK))
     p.drawRoundedRect(QRectF(bar_x, bar_y, bar_w, bar_h), bar_h / 2, bar_h / 2)
     if score is not None:
         p.setBrush(QColor(theme.health_color(score)))
@@ -244,8 +252,8 @@ def make_tray_pixmap(temp: float | None, score: int | None, size: int = 64) -> Q
     return pm
 
 
-def make_tray_icon(temp: float | None, score: int | None) -> QIcon:
+def make_tray_icon(temp: float | None, score: int | None, unit: str | None = None) -> QIcon:
     icon = QIcon()
     for s in (32, 48, 64, 96):
-        icon.addPixmap(make_tray_pixmap(temp, score, s))
+        icon.addPixmap(make_tray_pixmap(temp, score, s, unit))
     return icon

@@ -1,3 +1,10 @@
+pinguseye (0.2.0) unstable; urgency=low
+
+  * Light/dark theme switch, °C/°F temperature unit switch, hamburger settings menu.
+  * Stat cards: label on top, value centered; tray icon shows the number without °.
+
+ -- Adam <adam@example.invalid>  Tue, 29 Dec 2026 21:00:00 +0100
+
 pinguseye (0.1.0) unstable; urgency=low
 
   * Initial release.

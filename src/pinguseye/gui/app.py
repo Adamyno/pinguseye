@@ -10,6 +10,7 @@ from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QApplication, QSystemTrayIcon
 
 from .. import i18n
+from ..core import units
 from . import theme
 from .main_window import MainWindow
 from .tray import PingusEyeTray
@@ -65,7 +66,10 @@ def create_app(argv: list[str] | None = None) -> tuple[QApplication, MainWindow]
     app.setDesktopFileName("io.github.Adamyno.PingusEye")
     app.setQuitOnLastWindowClosed(False)
     app.setStyle("Fusion")
-    app.setStyleSheet(theme.STYLESHEET)
+    # mentett megjelenés és mértékegység – még a főablak felépítése előtt
+    theme.set_mode(str(QSettings().value("theme", "dark")))
+    units.set_unit(str(QSettings().value("unit", "C")))
+    app.setStyleSheet(theme.stylesheet())
     initial_language(lang_arg)
     app.setWindowIcon(_app_icon())
 

@@ -9,6 +9,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
 from pinguseye import i18n  # noqa: E402
 from pinguseye.core import health  # noqa: E402
+from pinguseye.gui import theme  # noqa: E402
 from pinguseye.core.model import Disk, SelftestState, SmartAttr  # noqa: E402
 from pinguseye.core.smartctl import parse_disk  # noqa: E402
 from pinguseye.core.sysinfo import RawDisk  # noqa: E402
@@ -242,6 +243,69 @@ class I18nTests(unittest.TestCase):
         i18n.set_language("hu")
         self.assertEqual(i18n.t("nincs.ilyen.kulcs"), "nincs.ilyen.kulcs")
         self.assertEqual(i18n.t("health.ata_pending", n=1), "1 függőben lévő szektor")
+
+
+class UnitsAndThemeTests(unittest.TestCase):
+    def tearDown(self):
+        from pinguseye.core import units
+        units.set_unit("C")
+        theme.set_mode("dark")
+        i18n.set_language("en")
+
+    def test_units_conversion(self):
+        from pinguseye.core import units
+        units.set_unit("C")
+        self.assertEqual(units.fmt_temp(38.0), "38 °C")
+        self.assertEqual(units.fmt_temp(None), "–")
+        self.assertEqual(units.fmt_temp(36.5, with_unit=False), "36")
+        self.assertEqual(units.set_unit("F"), "F")
+        self.assertEqual(units.fmt_temp(100.0), "212 °F")
+        self.assertEqual(units.fmt_temp(38.0), "100 °F")
+        self.assertEqual(units.fmt_temp(38.0, with_unit=False), "100")
+        self.assertEqual(units.normalize("°F"), "F")
+        self.assertEqual(units.normalize("fahrenheit"), "F")
+        self.assertEqual(units.normalize("celsius"), "C")
+        self.assertEqual(units.set_unit("C"), "C")
+        self.assertEqual(units.symbol(), "°C")
+
+    def test_health_reason_uses_unit(self):
+        from pinguseye.core import units
+        i18n.set_language("en")
+        d = Disk(device="/dev/sda", name="sda", temp_c=60.0)
+        health.evaluate(d, unit="C")
+        self.assertEqual(d.health, 95)  # 60 °C >= 55 °C -> -5
+        self.assertTrue(any("60 °C" in r for r in d.health_reasons), d.health_reasons)
+        health.evaluate(d, unit="F")
+        self.assertEqual(d.health, 95)
+        self.assertTrue(any("140 °F" in r for r in d.health_reasons), d.health_reasons)
+        # az aktuális egység (globális) szerint is működik
+        units.set_unit("F")
+        health.evaluate(d)
+        self.assertTrue(any("140 °F" in r for r in d.health_reasons))
+
+    def test_theme_switch(self):
+        self.assertEqual(theme.set_mode("light"), "light")
+        self.assertEqual(theme.mode(), "light")
+        self.assertEqual(theme.BG, theme.LIGHT["bg"])
+        qss_light = theme.stylesheet()
+        self.assertIn(theme.LIGHT["bg"], qss_light)
+        self.assertIn(theme.LIGHT["card"], qss_light)
+        self.assertNotIn(theme.DARK["bg"], qss_light)
+        self.assertEqual(theme.set_mode("dark"), "dark")
+        self.assertEqual(theme.BG, theme.DARK["bg"])
+        self.assertIn(theme.DARK["bg"], theme.stylesheet())
+        self.assertEqual(theme.toggle(), "light")
+        self.assertEqual(theme.toggle(), "dark")
+        # ismeretlen érték -> sötét
+        self.assertEqual(theme.set_mode("barmi"), "dark")
+
+    def test_health_color_differs_by_theme(self):
+        theme.set_mode("dark")
+        dark_green = theme.health_color(100)
+        theme.set_mode("light")
+        light_green = theme.health_color(100)
+        self.assertNotEqual(dark_green, light_green)
+        self.assertTrue(light_green.startswith("#"))
 
 
 if __name__ == "__main__":

@@ -51,13 +51,38 @@ def main() -> int:
         p.save(path)
         print(f"saved {path}")
 
-    # tálcaikon nagyítva
+    # tálcaikon nagyítva (sötét téma, °C)
     from pinguseye.gui.widgets import make_tray_pixmap
     d = win.disks[0] if win.disks else None
     pm = make_tray_pixmap(d.temp_c if d else None, d.health if d else None, 128)
     icon_path = f"{base}_tray.png"
     pm.save(icon_path)
     print(f"saved {icon_path}")
+
+    # világos téma
+    win.tabs.setCurrentIndex(0)
+    win.set_theme("light")
+    _spin(500)
+    p = win.grab()
+    p.save(f"{base}_light.png")
+    print(f"saved {base}_light.png")
+
+    # világos téma + Fahrenheit
+    win.set_unit("F")
+    _spin(1500)
+    win.tabs.setCurrentIndex(0)
+    _spin(200)
+    p = win.grab()
+    p.save(f"{base}_light_f.png")
+    print(f"saved {base}_light_f.png")
+    pm = make_tray_pixmap(d.temp_c if d else None, d.health if d else None, 128)
+    pm.save(f"{base}_tray_f.png")
+    print(f"saved {base}_tray_f.png")
+
+    # visszaállítás (a mentett beállítás ne szivárogjon a következő futásba)
+    win.set_unit("C")
+    win.set_theme("dark")
+    _spin(800)
     return 0
 
 

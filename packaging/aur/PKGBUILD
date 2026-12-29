@@ -1,6 +1,6 @@
 # Arch / Manjaro AUR csomag (PKGBUILD)
 pkgname=pinguseye
-pkgver=0.1.0
+pkgver=0.2.0
 pkgrel=1
 pkgdesc="Lemezegészség-figyelő (SMART monitor) tálcaikonnal"
 arch=('any')

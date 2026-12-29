@@ -17,7 +17,7 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 for line in (ROOT / "pyproject.toml").read_text().splitlines():
     if line.startswith("version = "):
         VERSION = line.split('"')[1]

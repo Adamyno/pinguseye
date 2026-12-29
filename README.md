@@ -8,13 +8,16 @@ drive's temperature. Built on `smartmontools` (`smartctl -j` JSON output) and Py
 
 > **Magyarul:** PingusEye – lemezegészség-figyelő (HD Sentinel-jellegű) asztali alkalmazás
 > tálcaikonnal, egészség-pontszámmal, SMART adatokkal és öntesztekkel. 8 nyelv
-> (English, Deutsch, Русский, 中文, Français, Español, Italiano, Magyar) – a bal alsó
-> sarokban lévő legördülő menüvel váltható. A részletes magyar leírás a fájl végén van.
+> (English, Deutsch, Русский, 中文, Français, Español, Italiano, Magyar) – a ☰ menüben
+> (Nyelv) váltható. A részletes magyar leírás a fájl végén van.
 
 ![PingusEye screenshot](docs/screenshot.png)
 
-**Status: 0.1.0 MVP** – working vertical slice: disk list, SMART data, temperature,
-health score, start/abort SMART self-tests, tray icon + notifications, 8 languages.
+*Light theme, Fahrenheit:* ![PingusEye light theme](docs/screenshot_light.png)
+
+**Status: 0.2.0** – working vertical slice: disk list, SMART data, temperature,
+health score, start/abort SMART self-tests, tray icon + notifications, light/dark theme,
+°C/°F units, hamburger settings menu, 8 languages.
 
 ## Features
 
@@ -26,8 +29,11 @@ health score, start/abort SMART self-tests, tray icon + notifications, 8 languag
 | ATA SMART attributes / NVMe SMART log with explanations | ✅ |
 | Data read/written, power-on hours, power cycles | ✅ |
 | SMART self-test: short / long / abort + last result | ✅ |
-| Tray icon: temperature digits + health bar, tooltip, menu | ✅ (StatusNotifierItem) |
+| Tray icon: temperature digits (no ° sign) + health bar, tooltip, menu | ✅ (StatusNotifierItem) |
 | Notification on degrading health / high temperature | ✅ |
+| Light / dark theme (☰ → Appearance; saved in settings) | ✅ |
+| Temperature unit °C / °F (badge, cards, tray, reasons, alerts; saved) | ✅ |
+| Hamburger settings menu (appearance, units, language) | ✅ |
 | Block-by-block surface test (read/write/refresh/repair) with a map | 🔜 next milestone |
 | Background daemon, history (SQLite), server-client collection | 🔜 planned |
 | RAID arrays (mdadm/DM), partition management | 🔜 planned |
@@ -37,15 +43,15 @@ health score, start/abort SMART self-tests, tray icon + notifications, 8 languag
 **AppImage (no installation, any distro):**
 
 ```bash
-chmod +x PingusEye-0.1.0-x86_64.AppImage
-./PingusEye-0.1.0-x86_64.AppImage            # add --no-tray or --minimized if you like
+chmod +x PingusEye-0.2.0-x86_64.AppImage
+./PingusEye-0.2.0-x86_64.AppImage            # add --no-tray or --minimized if you like
 sudo apt install smartmontools               # dependency (or: sudo pacman -S smartmontools)
 ```
 
 **Debian/Ubuntu/Mint package (bundles PySide6, works on Mint 22 / Ubuntu 24.04):**
 
 ```bash
-sudo apt install ./pinguseye_0.1.0_amd64.deb   # needs smartmontools; recommends pkexec
+sudo apt install ./pinguseye_0.2.0_amd64.deb   # needs smartmontools; recommends pkexec
 pinguseye
 ```
 
@@ -64,14 +70,16 @@ user and, if `smartctl` reports `Permission denied` (`exit_status & 2`), retries
 
 **Command line flags:** `--lang xx` (en, de, ru, zh, fr, es, it, hu), `--minimized`,
 `--no-tray`, `--selftest` (loads real disk data, prints a summary and exits – used for
-packaging checks and CI). The language can also be set with `PINGUSEYE_LANG=de` and is
-remembered in the settings once changed in the UI.
+packaging checks and CI). The language can also be set with `PINGUSEYE_LANG=de`.
+Appearance, temperature unit and language chosen in the ☰ menu are saved and restored on
+the next start.
 
 ## Languages
 
 The UI is translated into **English, German, Russian, Chinese (Simplified), French, Spanish,
-Italian and Hungarian**. Pick the language from the selector at the bottom-left; it applies
-immediately (the tray menu and tooltip too) and is saved.
+Italian and Hungarian**. Pick the language from the **☰ menu → Language**; it applies
+immediately (the tray menu and tooltip too) and is saved. The same ☰ menu holds the
+**Appearance** (dark / light) and **Temperature unit** (°C / °F) switches.
 
 Adding a language: copy `src/pinguseye/locales/en.json` to `<code>.json`, translate the
 values (keep the `{placeholders}`), add the code + native name to `LANGUAGES` in
@@ -165,10 +173,10 @@ pip install PySide6 pyinstaller
 .venv/bin/pyinstaller --noconfirm --clean packaging/pyinstaller/pinguseye.spec
 
 # 2) AppImage
-sh packaging/build_appimage.sh               # → dist/PingusEye-0.1.0-x86_64.AppImage
+sh packaging/build_appimage.sh               # → dist/PingusEye-0.2.0-x86_64.AppImage
 
 # 3) .deb from the bundle (libre ar writer, no dpkg needed)
-.venv/bin/python packaging/make_deb.py       # → dist/pinguseye_0.1.0_amd64.deb
+.venv/bin/python packaging/make_deb.py       # → dist/pinguseye_0.2.0_amd64.deb
 ```
 
 - `packaging/linux/`: `.desktop`, AppStream `metainfo.xml`, SVG + PNG icon, `AppRun`
@@ -207,7 +215,7 @@ PYTHONPATH=src QT_QPA_PLATFORM=offscreen .venv/bin/python tools/shot.py out.png
 PINGUSEYE_LANG=de ... tools/shot.py out.png                          # screenshot in another language
 ```
 
-## Known limitations (0.1.0)
+## Known limitations (0.2.0)
 
 - Manual override of USB bridge types (`-d sat`, `usbjmicron`, `snt*`) is not in the UI yet.
 - `smartctl -j` does not report self-test completion percentage on every drive → indeterminate
@@ -228,12 +236,16 @@ később Windowsra is. A SMART adatokat a `smartmontools` (`smartctl -j`) adja, 
 felületet, az egészség-pontszámot, az önteszteket és a tálcaikont.
 
 - **Telepítés:** AppImage (`chmod +x` majd futtatás) vagy `.deb` (`sudo apt install
-  ./pinguseye_0.1.0_amd64.deb`); kell hozzá `smartmontools`. Forrásból:
+  ./pinguseye_0.2.0_amd64.deb`); kell hozzá `smartmontools`. Forrásból:
   `python3 -m venv .venv && .venv/bin/pip install -e .` majd
   `PYTHONPATH=src .venv/bin/python -m pinguseye`.
-- **Nyelvek:** English, Deutsch, Русский, 中文, Français, Español, Italiano, Magyar – bal alsó
-  legördülő menü, azonnal vált, menti. Új nyelv: `locales/en.json` másolása, fordítás,
-  felvétel az `i18n.py` `LANGUAGES` szótárába; a tesztek ellenőrzik a kulcsok teljességét.
+- **Nyelvek:** English, Deutsch, Русский, 中文, Français, Español, Italiano, Magyar – a jobb
+  felső ☰ (hamburger) menüben, azonnal vált, menti. Ugyanott: **Megjelenés** (sötét/világos
+  téma) és **Hőmérséklet egysége** (°C/°F – minden kijelzésre, a tálcaikonra és az
+  indoklásokra is hat). Új nyelv: `locales/en.json` másolása, fordítás, felvétel az `i18n.py`
+  `LANGUAGES` szótárába; a tesztek ellenőrzik a kulcsok teljességét.
+- **Kártyák:** a felső statisztika-kártyákon a típus (felirat) felül, az érték középen jelenik
+  meg. A tálcaikonon csak a hőmérséklet számjegyei látszanak (fokjel nélkül) + egészség-sáv.
 - **Egészség-pontszám:** 0–100, nyílt képlet (`core/health.py`). A függőben lévő szektor
   (197) a legveszélyesebb (plafon 75); áthelyezés után az áthelyezett számláló (5) marad
   (plafon 90) – a pontszám emelkedik, de nem áll vissza 100-ra. Részletes táblázat fent.

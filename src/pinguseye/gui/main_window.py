@@ -4,14 +4,15 @@ from __future__ import annotations
 import time
 
 from PySide6.QtCore import QSettings, Qt, QThread, QTimer, Signal
-from PySide6.QtGui import QBrush, QColor
-from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QFrame, QHBoxLayout,
-                               QHeaderView, QLabel, QMainWindow, QPushButton,
+from PySide6.QtGui import QAction, QActionGroup, QBrush, QColor
+from PySide6.QtWidgets import (QAbstractItemView, QApplication, QFrame, QHBoxLayout,
+                               QHeaderView, QLabel, QMainWindow, QMenu, QPushButton,
                                QProgressBar, QScrollArea, QStatusBar, QTabWidget,
                                QTableWidget, QTableWidgetItem, QVBoxLayout,
                                QWidget)
 
 from .. import i18n
+from ..core import units
 from ..core.model import Disk, human_bytes, human_hours
 from ..core.smartctl import abort_selftest, collect_disks, start_selftest
 from ..i18n import t
@@ -68,6 +69,8 @@ class MainWindow(QMainWindow):
         self.cards: dict[str, DiskCard] = {}
         self.selected_device: str | None = None
         self.tray = None
+        self.unit = units.unit()
+        self._menu: QMenu | None = None
         self._refresh_worker: RefreshWorker | None = None
         self._action_workers: list[FuncWorker] = []
         self._alert_state: dict[str, tuple] = {}
@@ -130,23 +133,6 @@ class MainWindow(QMainWindow):
         self.empty_label.setStyleSheet(f"color: {theme.MUTED}; padding: 12px;")
         self.cards_lay.insertWidget(0, self.empty_label)
 
-        # nyelvválasztó a bal panel alján
-        lang_row = QHBoxLayout()
-        lang_row.setSpacing(6)
-        lang_icon = QLabel("🌐")
-        lang_icon.setObjectName("statLabel")
-        self.lang_combo = QComboBox()
-        self.lang_combo.setToolTip(t("ui.language"))
-        for code, native_name in i18n.available_languages():
-            self.lang_combo.addItem(native_name, code)
-        idx = self.lang_combo.findData(i18n.language())
-        if idx >= 0:
-            self.lang_combo.setCurrentIndex(idx)
-        self.lang_combo.currentIndexChanged.connect(self._on_lang_changed)
-        lang_row.addWidget(lang_icon)
-        lang_row.addWidget(self.lang_combo, 1)
-        left_lay.addLayout(lang_row)
-
         outer.addWidget(left)
 
         # --- jobb oldal: részletek
@@ -180,13 +166,22 @@ class MainWindow(QMainWindow):
         tv = QVBoxLayout()
         tv.setSpacing(4)
         tv.addStretch(1)
-        tv.addWidget(self.temp_badge, 0, Qt.AlignHCenter)
         self.temp_caption = QLabel(t("ui.temperature"))
         self.temp_caption.setObjectName("statLabel")
         self.temp_caption.setAlignment(Qt.AlignHCenter)
         tv.addWidget(self.temp_caption)
+        tv.addWidget(self.temp_badge, 0, Qt.AlignHCenter)
         tv.addStretch(1)
         header.addLayout(tv)
+
+        # hamburger menü: beállítások (megjelenés, mértékegység, nyelv)
+        self.btn_menu = QPushButton("☰")
+        self.btn_menu.setObjectName("hamburger")
+        self.btn_menu.setFixedSize(40, 36)
+        self.btn_menu.setCursor(Qt.PointingHandCursor)
+        self.btn_menu.setToolTip(t("ui.settings"))
+        self.btn_menu.clicked.connect(self._show_menu)
+        header.addWidget(self.btn_menu, 0, Qt.AlignTop)
         right_lay.addLayout(header)
 
         # statisztika dobozok
@@ -329,25 +324,86 @@ class MainWindow(QMainWindow):
         lay.addStretch(1)
         return tab
 
-    # ------------------------------------------------------------------ nyelv
-    def _on_lang_changed(self, index: int) -> None:
-        code = self.lang_combo.itemData(index)
-        if code and code != i18n.language():
-            self.set_language(code)
+    # -------------------------------------------------------------- beállítások
+    def _show_menu(self) -> None:
+        """Hamburger menü megnyitása a ☰ gomb alatt."""
+        menu = self._rebuild_menu()
+        pos = self.btn_menu.mapToGlobal(self.btn_menu.rect().bottomLeft())
+        menu.popup(pos)
+
+    def _rebuild_menu(self) -> QMenu:
+        """Beállítások menü: megjelenés, mértékegység, nyelv."""
+        menu = QMenu(self)
+        self._menu = menu
+
+        # Megjelenés (sötét / világos)
+        theme_menu = menu.addMenu(t("ui.theme"))
+        theme_group = QActionGroup(theme_menu)
+        theme_group.setExclusive(True)
+        for mode, key in (("dark", "ui.theme_dark"), ("light", "ui.theme_light")):
+            act = QAction(t(key), theme_menu)
+            act.setCheckable(True)
+            act.setChecked(theme.mode() == mode)
+            act.triggered.connect(lambda _checked=False, md=mode: self.set_theme(md))
+            theme_group.addAction(act)
+            theme_menu.addAction(act)
+
+        # Hőmérséklet mértékegysége (°C / °F)
+        unit_menu = menu.addMenu(t("ui.units"))
+        unit_group = QActionGroup(unit_menu)
+        unit_group.setExclusive(True)
+        for code, key in (("C", "ui.unit_c"), ("F", "ui.unit_f")):
+            act = QAction(t(key), unit_menu)
+            act.setCheckable(True)
+            act.setChecked(units.unit() == code)
+            act.triggered.connect(lambda _checked=False, c=code: self.set_unit(c))
+            unit_group.addAction(act)
+            unit_menu.addAction(act)
+
+        # Nyelv
+        lang_menu = menu.addMenu(t("ui.language"))
+        lang_group = QActionGroup(lang_menu)
+        lang_group.setExclusive(True)
+        for code, native_name in i18n.available_languages():
+            act = QAction(native_name, lang_menu)
+            act.setCheckable(True)
+            act.setChecked(code == i18n.language())
+            act.triggered.connect(lambda _checked=False, c=code: self.set_language(c))
+            lang_group.addAction(act)
+            lang_menu.addAction(act)
+
+        return menu
 
     def set_language(self, code: str) -> None:
         """Nyelv váltása futás közben: mentés, felület újrafordítása."""
         code = i18n.set_language(code)
         QSettings().setValue("language", code)
-        idx = self.lang_combo.findData(code)
-        if idx >= 0 and idx != self.lang_combo.currentIndex():
-            self.lang_combo.blockSignals(True)
-            self.lang_combo.setCurrentIndex(idx)
-            self.lang_combo.blockSignals(False)
         self.retranslate()
         if self.tray is not None:
             self.tray.retranslate()
         self.disksChanged.emit(self.disks)
+
+    def set_theme(self, mode: str) -> None:
+        """Sötét / világos megjelenés váltása futás közben."""
+        mode = theme.set_mode(mode)
+        QSettings().setValue("theme", mode)
+        app = QApplication.instance()
+        if app is not None:
+            app.setStyleSheet(theme.stylesheet())
+        self.empty_label.setStyleSheet(f"color: {theme.MUTED}; padding: 12px;")
+        self.retranslate()
+        if self.tray is not None:
+            self.tray.retranslate()
+        self.disksChanged.emit(self.disks)
+
+    def set_unit(self, code: str) -> None:
+        """Hőmérséklet-mértékegység (°C / °F) váltása: mentés + frissítés."""
+        self.unit = units.set_unit(code)
+        QSettings().setValue("unit", self.unit)
+        self.retranslate()
+        if self.tray is not None:
+            self.tray.retranslate()
+        self.refresh()
 
     def retranslate(self) -> None:
         """Minden statikus felirat újrafordítása (nyelvváltás után)."""
@@ -357,7 +413,7 @@ class MainWindow(QMainWindow):
         self.btn_refresh.setToolTip(t("ui.refresh_tooltip"))
         self.empty_label.setText(t("ui.no_disks") if not self.disks else t("ui.searching"))
         self.temp_caption.setText(t("ui.temperature"))
-        self.lang_combo.setToolTip(t("ui.language"))
+        self.btn_menu.setToolTip(t("ui.settings"))
         self.stat_temp.set_caption(t("ui.stat_temp"))
         self.stat_poh.set_caption(t("ui.stat_poh"))
         self.stat_written.set_caption(t("ui.stat_written"))
@@ -491,8 +547,7 @@ class MainWindow(QMainWindow):
         self.reason.style().unpolish(self.reason)
         self.reason.style().polish(self.reason)
 
-        self.stat_temp.set_value("–" if disk.temp_c is None else f"{disk.temp_c:.0f} °C",
-                                 t("tip.temp"))
+        self.stat_temp.set_value(units.fmt_temp(disk.temp_c), t("tip.temp"))
         self.stat_poh.set_value(human_hours(disk.power_on_hours), t("tip.poh"))
         self.stat_written.set_value(human_bytes(disk.data_written_bytes), t("tip.written"))
         self.stat_read.set_value(human_bytes(disk.data_read_bytes), t("tip.read"))
@@ -629,7 +684,7 @@ class MainWindow(QMainWindow):
                 new = [r for r in d.health_reasons if r not in prev[1]]
                 problems.extend(new)
             if d.temp_c is not None and d.temp_c >= 65 and d.temp_c > prev[2] + 2:
-                problems.append(t("alert.temp", t=d.temp_c))
+                problems.append(t("alert.temp", t=units.fmt_temp(d.temp_c)))
             if problems and self.tray is not None:
                 self.tray.notify(t("alert.title", model=d.model or d.name),
                                  " · ".join(problems), warning=True)

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pinguseye"
-version = "0.1.0"
+version = "0.2.0"
 description = "Lemezegészség-figyelő (SMART monitor) asztali alkalmazás Linuxra és Windowsra"
 readme = "README.md"
 requires-python = ">=3.10"

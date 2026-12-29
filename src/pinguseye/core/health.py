@@ -8,6 +8,7 @@ tartós nyomként maradnak, ezért azok után sem áll vissza 100%-ra a pontszá
 from __future__ import annotations
 
 from ..i18n import t
+from . import units
 from .model import Disk
 
 LABELS = [
@@ -33,7 +34,7 @@ def _num(attrs_by_id: dict, attr_id: int) -> int:
     return int(a.raw)
 
 
-def _score_nvme(disk: Disk) -> tuple[int, list[str], list[str]]:
+def _score_nvme(disk: Disk, unit: str) -> tuple[int, list[str], list[str]]:
     log = disk.nvme or {}
     score = 100
     reasons: list[str] = []
@@ -68,10 +69,10 @@ def _score_nvme(disk: Disk) -> tuple[int, list[str], list[str]]:
     if disk.temp_c is not None:
         if disk.temp_c >= 75:
             score -= 25
-            reasons.append(t("health.overheat", t=disk.temp_c))
+            reasons.append(t("health.overheat", t=units.fmt_temp(disk.temp_c, unit)))
         elif disk.temp_c >= 65:
             score -= 12
-            reasons.append(t("health.hot", t=disk.temp_c))
+            reasons.append(t("health.hot", t=units.fmt_temp(disk.temp_c, unit)))
 
     if disk.smart_ok is False:
         score = min(score, 20)
@@ -88,7 +89,7 @@ def _score_nvme(disk: Disk) -> tuple[int, list[str], list[str]]:
     return max(0, min(100, int(round(score)))), reasons, notes
 
 
-def _score_ata(disk: Disk) -> tuple[int, list[str], list[str]]:
+def _score_ata(disk: Disk, unit: str) -> tuple[int, list[str], list[str]]:
     by_id = {a.id: a for a in disk.attrs}
     score = 100
     reasons: list[str] = []
@@ -158,10 +159,10 @@ def _score_ata(disk: Disk) -> tuple[int, list[str], list[str]]:
     if disk.temp_c is not None:
         if disk.temp_c >= 65:
             score -= 15
-            reasons.append(t("health.overheat", t=disk.temp_c))
+            reasons.append(t("health.overheat", t=units.fmt_temp(disk.temp_c, unit)))
         elif disk.temp_c >= 55:
             score -= 5
-            reasons.append(t("health.hot", t=disk.temp_c))
+            reasons.append(t("health.hot", t=units.fmt_temp(disk.temp_c, unit)))
 
     if disk.smart_ok is False:
         score = min(score, 20)
@@ -176,12 +177,17 @@ def _score_ata(disk: Disk) -> tuple[int, list[str], list[str]]:
     return max(0, min(100, int(round(score)))), reasons, notes
 
 
-def evaluate(disk: Disk) -> Disk:
-    """Kitölti a disk.health, health_label, health_reasons mezőket."""
+def evaluate(disk: Disk, unit: str | None = None) -> Disk:
+    """Kitölti a disk.health, health_label, health_reasons mezőket.
+
+    Az indoklás szövegében a hőmérséklet a megadott (vagy az aktuális)
+    mértékegységben jelenik meg; a pontszám számítása mindig °C-ban történik.
+    """
+    u = units.unit() if unit is None else units.normalize(unit)
     if disk.is_nvme:
-        score, reasons, notes = _score_nvme(disk)
+        score, reasons, notes = _score_nvme(disk, u)
     else:
-        score, reasons, notes = _score_ata(disk)
+        score, reasons, notes = _score_ata(disk, u)
     disk.health = score
     disk.health_label = label_for(score)
     disk.health_reasons = reasons

@@ -4,24 +4,9 @@ from __future__ import annotations
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
 
+from ..core import units
 from ..i18n import t
-from . import theme
 from .widgets import make_tray_icon
-
-MENU_QSS = f"""
-QMenu {{
-    background: {theme.CARD};
-    border: 1px solid {theme.BORDER};
-    padding: 5px;
-}}
-QMenu::item {{
-    padding: 6px 20px 6px 12px;
-    border-radius: 4px;
-}}
-QMenu::item:selected {{ background: #253242; }}
-QMenu::item:disabled {{ color: {theme.MUTED}; }}
-QMenu::separator {{ height: 1px; background: {theme.BORDER}; margin: 5px 8px; }}
-"""
 
 
 class PingusEyeTray(QSystemTrayIcon):
@@ -29,8 +14,7 @@ class PingusEyeTray(QSystemTrayIcon):
         super().__init__()
         self.window = window
         self._disks = []
-        self._menu = QMenu()
-        self._menu.setStyleSheet(MENU_QSS)
+        self._menu = QMenu()   # a stílust a globális stíluslap (theme.stylesheet) adja
         self.setContextMenu(self._menu)
         self.setIcon(make_tray_icon(None, None))
         self.setToolTip(t("tray.no_disks"))
@@ -60,7 +44,7 @@ class PingusEyeTray(QSystemTrayIcon):
         self.setIcon(make_tray_icon(hottest, worst))
         lines = [t("tray.tooltip_title")]
         for d in disks:
-            temp = "–" if d.temp_c is None else f"{d.temp_c:.0f} °C"
+            temp = units.fmt_temp(d.temp_c)
             health = "–" if d.health is None else f"{d.health}% ({d.health_label})"
             lines.append(f"{d.name}: {temp}, {health}")
         self.setToolTip("\n".join(lines))
@@ -79,7 +63,7 @@ class PingusEyeTray(QSystemTrayIcon):
         if self._disks:
             self._menu.addSeparator()
             for d in self._disks:
-                temp = "–" if d.temp_c is None else f"{d.temp_c:.0f} °C"
+                temp = units.fmt_temp(d.temp_c)
                 health = "–" if d.health is None else f"{d.health}%"
                 act = QAction(f"{d.name}   ·   {temp}   ·   {health}", self._menu)
                 act.setEnabled(False)
