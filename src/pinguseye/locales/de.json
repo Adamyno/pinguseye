@@ -1,6 +1,6 @@
 {
-  "app.name": "PinusEye",
-  "app.window_title": "PinusEye – Festplattenzustand",
+  "app.name": "PingusEye",
+  "app.window_title": "PingusEye – Festplattenzustand",
 
   "kind.nvme": "NVMe SSD",
   "kind.hdd": "HDD",
@@ -173,15 +173,15 @@
   "status.loading": "Wird geladen…",
   "status.error": "Fehler beim Lesen der Daten: {err}",
   "status.last_update": "Letzte Aktualisierung: {time}   ·   {n} Laufwerk(e)   ·   Quelle: {src}",
-  "notify.still_running_title": "PinusEye läuft weiter",
+  "notify.still_running_title": "PingusEye läuft weiter",
   "notify.still_running_body": "Es überwacht die Laufwerke weiter über das Tray-Symbol. Beenden: Rechtsklick auf das Symbol → Beenden.",
   "alert.health": "Zustand {health}% ({label})",
   "alert.temp": "Temperatur {t:.0f} °C",
-  "alert.title": "PinusEye – {model}",
+  "alert.title": "PingusEye – {model}",
 
-  "tray.no_disks": "PinusEye – keine Laufwerke",
-  "tray.tooltip_title": "PinusEye – Laufwerksstatus",
-  "tray.open": "PinusEye öffnen",
+  "tray.no_disks": "PingusEye – keine Laufwerke",
+  "tray.tooltip_title": "PingusEye – Laufwerksstatus",
+  "tray.open": "PingusEye öffnen",
   "tray.refresh": "Jetzt aktualisieren",
   "tray.quit": "Beenden"
 }

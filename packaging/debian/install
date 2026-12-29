@@ -1,4 +1,4 @@
-packaging/linux/pinuseye-launcher usr/bin/pinuseye
-packaging/linux/io.github.Adamyno.PinusEye.desktop usr/share/applications/io.github.Adamyno.PinusEye.desktop
-packaging/linux/io.github.Adamyno.PinusEye.svg usr/share/icons/hicolor/scalable/apps/io.github.Adamyno.PinusEye.svg
-packaging/linux/io.github.Adamyno.PinusEye.metainfo.xml usr/share/metainfo/io.github.Adamyno.PinusEye.metainfo.xml
+packaging/linux/pinguseye-launcher usr/bin/pinguseye
+packaging/linux/io.github.Adamyno.PingusEye.desktop usr/share/applications/io.github.Adamyno.PingusEye.desktop
+packaging/linux/io.github.Adamyno.PingusEye.svg usr/share/icons/hicolor/scalable/apps/io.github.Adamyno.PingusEye.svg
+packaging/linux/io.github.Adamyno.PingusEye.metainfo.xml usr/share/metainfo/io.github.Adamyno.PingusEye.metainfo.xml

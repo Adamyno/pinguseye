@@ -12,7 +12,7 @@ from PySide6.QtWidgets import QApplication, QSystemTrayIcon
 from .. import i18n
 from . import theme
 from .main_window import MainWindow
-from .tray import PinusEyeTray
+from .tray import PingusEyeTray
 
 
 def _extract_lang(argv: list[str]) -> tuple[list[str], str | None]:
@@ -36,10 +36,10 @@ def _extract_lang(argv: list[str]) -> tuple[list[str], str | None]:
 
 
 def initial_language(argv_lang: str | None) -> str:
-    """Elsőbbség: --lang > PINUSEYE_LANG > mentett beállítás > rendszernyelv."""
+    """Elsőbbség: --lang > PINGUSEYE_LANG > mentett beállítás > rendszernyelv."""
     if argv_lang:
         return i18n.set_language(argv_lang)
-    env = os.environ.get("PINUSEYE_LANG")
+    env = os.environ.get("PINGUSEYE_LANG")
     if env:
         return i18n.set_language(env)
     saved = QSettings().value("language")
@@ -60,9 +60,9 @@ def create_app(argv: list[str] | None = None) -> tuple[QApplication, MainWindow]
     raw_argv = list(argv if argv is not None else sys.argv)
     argv, lang_arg = _extract_lang(raw_argv)
     app = QApplication(argv)
-    app.setApplicationName("PinusEye")
-    app.setOrganizationName("PinusEye")
-    app.setDesktopFileName("io.github.Adamyno.PinusEye")
+    app.setApplicationName("PingusEye")
+    app.setOrganizationName("PingusEye")
+    app.setDesktopFileName("io.github.Adamyno.PingusEye")
     app.setQuitOnLastWindowClosed(False)
     app.setStyle("Fusion")
     app.setStyleSheet(theme.STYLESHEET)
@@ -71,7 +71,7 @@ def create_app(argv: list[str] | None = None) -> tuple[QApplication, MainWindow]
 
     win = MainWindow()
     if QSystemTrayIcon.isSystemTrayAvailable() and "--no-tray" not in argv:
-        tray = PinusEyeTray(win)
+        tray = PingusEyeTray(win)
         win.tray = tray
         tray.show()
         win.disksChanged.connect(tray.set_disks)

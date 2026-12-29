@@ -26,7 +26,7 @@ def find_smartctl() -> str | None:
     global _SMARTCTL
     if _SMARTCTL:
         return _SMARTCTL
-    env = os.environ.get("PINUSEYE_SMARTCTL")
+    env = os.environ.get("PINGUSEYE_SMARTCTL")
     cands: list[str] = []
     if env:
         cands.append(env)
@@ -80,13 +80,32 @@ def _exec(cmd: list[str], timeout: int = 40) -> dict | None:
 
 
 def _elevated_cmd(args: list[str]) -> list[str] | None:
+    """Emelt jogú futtatás: jelszó nélküli sudo -n, ha működik; különben pkexec."""
     if IS_WINDOWS:
         return None
+    if _sudo_nopasswd():
+        return ["sudo", "-n"] + args
     if shutil.which("pkexec"):
         return ["pkexec"] + args
-    if shutil.which("sudo"):
-        return ["sudo", "-n"] + args
     return None
+
+
+_SUDO_NOPASSWD: bool | None = None
+
+
+def _sudo_nopasswd() -> bool:
+    """Van-e jelszó nélkül működő sudo? (gyorsítótárazva, 5 s timeouttal)"""
+    global _SUDO_NOPASSWD
+    if _SUDO_NOPASSWD is None:
+        ok = False
+        if shutil.which("sudo"):
+            try:
+                ok = subprocess.run(["sudo", "-n", "true"], capture_output=True,
+                                    timeout=5).returncode == 0
+            except Exception:
+                ok = False
+        _SUDO_NOPASSWD = ok
+    return _SUDO_NOPASSWD
 
 
 def run_smartctl(args: list[str], allow_elevate: bool = True, timeout: int = 40) -> dict | None:

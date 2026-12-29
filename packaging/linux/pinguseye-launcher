@@ -1,0 +1,3 @@
+#!/bin/sh
+# PingusEye indító (rendszer-Python, PySide6 a disztribúcióból)
+exec python3 -m pinguseye "$@"

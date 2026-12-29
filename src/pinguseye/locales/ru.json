@@ -1,6 +1,6 @@
 {
-  "app.name": "PinusEye",
-  "app.window_title": "PinusEye – состояние дисков",
+  "app.name": "PingusEye",
+  "app.window_title": "PingusEye – состояние дисков",
 
   "kind.nvme": "NVMe SSD",
   "kind.hdd": "HDD",
@@ -173,15 +173,15 @@
   "status.loading": "Загрузка…",
   "status.error": "Ошибка чтения данных: {err}",
   "status.last_update": "Последнее обновление: {time}   ·   дисков: {n}   ·   источник: {src}",
-  "notify.still_running_title": "PinusEye всё ещё работает",
+  "notify.still_running_title": "PingusEye всё ещё работает",
   "notify.still_running_body": "Он продолжает следить за дисками через значок в трее. Выход: правый клик по значку → Выход.",
   "alert.health": "состояние {health}% ({label})",
   "alert.temp": "температура {t:.0f} °C",
-  "alert.title": "PinusEye – {model}",
+  "alert.title": "PingusEye – {model}",
 
-  "tray.no_disks": "PinusEye – нет дисков",
-  "tray.tooltip_title": "PinusEye – состояние дисков",
-  "tray.open": "Открыть PinusEye",
+  "tray.no_disks": "PingusEye – нет дисков",
+  "tray.tooltip_title": "PingusEye – состояние дисков",
+  "tray.open": "Открыть PingusEye",
   "tray.refresh": "Обновить сейчас",
   "tray.quit": "Выход"
 }

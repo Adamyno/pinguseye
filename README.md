@@ -1,15 +1,15 @@
-# PinusEye
+# PingusEye
 
 Disk health monitor for Linux (and later Windows): SMART attributes, temperature, a
 transparent 0–100 health score, SMART self-tests, and a tray icon that shows the hottest
 drive's temperature. Built on `smartmontools` (`smartctl -j` JSON output) and PySide6.
 
-> **Magyarul:** PinusEye – lemezegészség-figyelő (HD Sentinel-jellegű) asztali alkalmazás
+> **Magyarul:** PingusEye – lemezegészség-figyelő (HD Sentinel-jellegű) asztali alkalmazás
 > tálcaikonnal, egészség-pontszámmal, SMART adatokkal és öntesztekkel. 8 nyelv
 > (English, Deutsch, Русский, 中文, Français, Español, Italiano, Magyar) – a bal alsó
 > sarokban lévő legördülő menüvel váltható. A részletes magyar leírás a fájl végén van.
 
-![PinusEye screenshot](docs/screenshot.png)
+![PingusEye screenshot](docs/screenshot.png)
 
 **Status: 0.1.0 MVP** – working vertical slice: disk list, SMART data, temperature,
 health score, start/abort SMART self-tests, tray icon + notifications, 8 languages.
@@ -35,16 +35,16 @@ health score, start/abort SMART self-tests, tray icon + notifications, 8 languag
 **AppImage (no installation, any distro):**
 
 ```bash
-chmod +x PinusEye-0.1.0-x86_64.AppImage
-./PinusEye-0.1.0-x86_64.AppImage            # add --no-tray or --minimized if you like
+chmod +x PingusEye-0.1.0-x86_64.AppImage
+./PingusEye-0.1.0-x86_64.AppImage            # add --no-tray or --minimized if you like
 sudo apt install smartmontools               # dependency (or: sudo pacman -S smartmontools)
 ```
 
 **Debian/Ubuntu/Mint package (bundles PySide6, works on Mint 22 / Ubuntu 24.04):**
 
 ```bash
-sudo apt install ./pinuseye_0.1.0_amd64.deb   # needs smartmontools; recommends pkexec
-pinuseye
+sudo apt install ./pinguseye_0.1.0_amd64.deb   # needs smartmontools; recommends pkexec
+pinguseye
 ```
 
 **From source:**
@@ -52,7 +52,7 @@ pinuseye
 ```bash
 sudo pacman -S smartmontools                  # or: sudo apt install smartmontools
 python3 -m venv .venv && .venv/bin/pip install -e .
-PYTHONPATH=src .venv/bin/python -m pinuseye
+PYTHONPATH=src .venv/bin/python -m pinguseye
 ```
 
 Requirements: `smartctl` (smartmontools ≥ 7.0), and on Linux `pkexec` (polkit) for elevated
@@ -62,7 +62,7 @@ user and, if `smartctl` reports `Permission denied` (`exit_status & 2`), retries
 
 **Command line flags:** `--lang xx` (en, de, ru, zh, fr, es, it, hu), `--minimized`,
 `--no-tray`, `--selftest` (loads real disk data, prints a summary and exits – used for
-packaging checks and CI). The language can also be set with `PINUSEYE_LANG=de` and is
+packaging checks and CI). The language can also be set with `PINGUSEYE_LANG=de` and is
 remembered in the settings once changed in the UI.
 
 ## Languages
@@ -71,15 +71,15 @@ The UI is translated into **English, German, Russian, Chinese (Simplified), Fren
 Italian and Hungarian**. Pick the language from the selector at the bottom-left; it applies
 immediately (the tray menu and tooltip too) and is saved.
 
-Adding a language: copy `src/pinuseye/locales/en.json` to `<code>.json`, translate the
+Adding a language: copy `src/pinguseye/locales/en.json` to `<code>.json`, translate the
 values (keep the `{placeholders}`), add the code + native name to `LANGUAGES` in
-`src/pinuseye/i18n.py`, and run the tests — `tests/test_core.py::I18nTests` checks that every
+`src/pinguseye/i18n.py`, and run the tests — `tests/test_core.py::I18nTests` checks that every
 locale has exactly the same keys as English and no empty strings.
 
 ## How the health score works
 
 100 = new, healthy drive. An open, documented heuristic (not a vendor formula), implemented in
-`src/pinuseye/core/health.py`:
+`src/pinguseye/core/health.py`:
 
 **NVMe** (`nvme_smart_health_information_log`):
 
@@ -117,7 +117,7 @@ does not return to 100%, because a reallocation is a permanent scar. This is int
 ## Architecture
 
 ```
-src/pinuseye/
+src/pinguseye/
   core/
     model.py      Disk / SmartAttr / SelftestState data models
     sysinfo.py    disk enumeration (lsblk Linux, smartctl --scan Windows), sysfs temperature
@@ -138,9 +138,9 @@ src/pinuseye/
   Windows builds and emits JSON. The GUI is fast to iterate and identical on both platforms.
   Packaging uses PyInstaller (self-contained folder / .deb / AppImage / exe).
 - **Privileges:** currently `pkexec smartctl …` per call. Next step is a dedicated
-  `pinuseye-helper` + polkit action (`org.pinuseye.smartctl`, `auth_admin_keep`) so we do not
+  `pinguseye-helper` + polkit action (`org.pinguseye.smartctl`, `auth_admin_keep`) so we do not
   elevate `smartctl` itself and a background daemon can read too.
-- **Background daemon (planned):** `pinuseyed` (systemd user service) polls every 60 s, stores
+- **Background daemon (planned):** `pinguseyed` (systemd user service) polls every 60 s, stores
   history in SQLite; GUI and the server-client mode use it; the tray is only a client.
 
 ## Surface test / repair (planned, M1)
@@ -160,20 +160,20 @@ src/pinuseye/
 pip install PySide6 pyinstaller
 
 # 1) self-contained bundle (PySide6 included) – Linux and Windows
-.venv/bin/pyinstaller --noconfirm --clean packaging/pyinstaller/pinuseye.spec
+.venv/bin/pyinstaller --noconfirm --clean packaging/pyinstaller/pinguseye.spec
 
 # 2) AppImage
-sh packaging/build_appimage.sh               # → dist/PinusEye-0.1.0-x86_64.AppImage
+sh packaging/build_appimage.sh               # → dist/PingusEye-0.1.0-x86_64.AppImage
 
 # 3) .deb from the bundle (libre ar writer, no dpkg needed)
-.venv/bin/python packaging/make_deb.py       # → dist/pinuseye_0.1.0_amd64.deb
+.venv/bin/python packaging/make_deb.py       # → dist/pinguseye_0.1.0_amd64.deb
 ```
 
 - `packaging/linux/`: `.desktop`, AppStream `metainfo.xml`, SVG + PNG icon, `AppRun`
 - `packaging/debian/`: native Debian packaging (debhelper + pybuild, distro PySide6) for
   Debian sid / Ubuntu 26.04+
 - `packaging/aur/PKGBUILD`: Arch/Manjaro AUR
-- `packaging/pyinstaller/pinuseye.spec`: PyInstaller (`uac_admin=True` on Windows)
+- `packaging/pyinstaller/pinguseye.spec`: PyInstaller (`uac_admin=True` on Windows)
 - `.github/workflows/ci.yml`: unit tests + AppImage artifact
 
 **Linux Mint 22 / Ubuntu 24.04 note:** there is no `python3-pyside6` package there, so the
@@ -200,9 +200,9 @@ app is best shipped as .deb / PPA / AppImage / AUR.
 ```bash
 PYTHONPATH=src .venv/bin/python -m unittest discover -s tests -v   # 21 unit tests
 PYTHONPATH=src QT_QPA_PLATFORM=offscreen .venv/bin/python tools/ui_smoke.py
-QT_QPA_PLATFORM=offscreen PYTHONPATH=src .venv/bin/python -m pinuseye --selftest --no-tray
+QT_QPA_PLATFORM=offscreen PYTHONPATH=src .venv/bin/python -m pinguseye --selftest --no-tray
 PYTHONPATH=src QT_QPA_PLATFORM=offscreen .venv/bin/python tools/shot.py out.png
-PINUSEYE_LANG=de ... tools/shot.py out.png                          # screenshot in another language
+PINGUSEYE_LANG=de ... tools/shot.py out.png                          # screenshot in another language
 ```
 
 ## Known limitations (0.1.0)
@@ -221,14 +221,14 @@ MIT – see [LICENSE](LICENSE).
 
 ## Magyar összefoglaló
 
-A **PinusEye** HD Sentinel-jellegű lemezfigyelő asztali app Linuxra (Manjaro, Linux Mint) –
+A **PingusEye** HD Sentinel-jellegű lemezfigyelő asztali app Linuxra (Manjaro, Linux Mint) –
 később Windowsra is. A SMART adatokat a `smartmontools` (`smartctl -j`) adja, az app a
 felületet, az egészség-pontszámot, az önteszteket és a tálcaikont.
 
 - **Telepítés:** AppImage (`chmod +x` majd futtatás) vagy `.deb` (`sudo apt install
-  ./pinuseye_0.1.0_amd64.deb`); kell hozzá `smartmontools`. Forrásból:
+  ./pinguseye_0.1.0_amd64.deb`); kell hozzá `smartmontools`. Forrásból:
   `python3 -m venv .venv && .venv/bin/pip install -e .` majd
-  `PYTHONPATH=src .venv/bin/python -m pinuseye`.
+  `PYTHONPATH=src .venv/bin/python -m pinguseye`.
 - **Nyelvek:** English, Deutsch, Русский, 中文, Français, Español, Italiano, Magyar – bal alsó
   legördülő menü, azonnal vált, menti. Új nyelv: `locales/en.json` másolása, fordítás,
   felvétel az `i18n.py` `LANGUAGES` szótárába; a tesztek ellenőrzik a kulcsok teljességét.
@@ -239,7 +239,7 @@ felületet, az egészség-pontszámot, az önteszteket és a tálcaikont.
   felhasználóként próbálja, majd `pkexec`-kel (polkit jelszóablak) újrapróbálja.
 - **Következő lépések:** felületi teszt/refresh/repair blokk-térképpel (csak nem csatolt
   köteten!), háttér-daemon + előzmények, szerver-kliens, RAID, partíciókezelés.
-- **Csomagolás:** `packaging/pyinstaller/pinuseye.spec` (PyInstaller),
+- **Csomagolás:** `packaging/pyinstaller/pinguseye.spec` (PyInstaller),
   `packaging/build_appimage.sh` (AppImage), `packaging/make_deb.py` (.deb),
   `packaging/aur/PKGBUILD` (AUR), `packaging/debian/` (Debian/Ubuntu 26.04+).
   Linux Mint 22 / Ubuntu 24.04 alatt nincs `python3-pyside6` → az önálló .deb vagy az

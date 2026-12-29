@@ -24,7 +24,7 @@ QMenu::separator {{ height: 1px; background: {theme.BORDER}; margin: 5px 8px; }}
 """
 
 
-class PinusEyeTray(QSystemTrayIcon):
+class PingusEyeTray(QSystemTrayIcon):
     def __init__(self, window):
         super().__init__()
         self.window = window

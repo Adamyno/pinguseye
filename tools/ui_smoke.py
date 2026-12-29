@@ -12,9 +12,9 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
 from PySide6.QtCore import QEventLoop, QTimer  # noqa: E402
 
-from pinuseye.gui.app import create_app  # noqa: E402
-from pinuseye.gui.tray import PinusEyeTray  # noqa: E402
-from pinuseye.gui.widgets import make_tray_pixmap  # noqa: E402
+from pinguseye.gui.app import create_app  # noqa: E402
+from pinguseye.gui.tray import PingusEyeTray  # noqa: E402
+from pinguseye.gui.widgets import make_tray_pixmap  # noqa: E402
 
 
 def main() -> int:
@@ -42,9 +42,9 @@ def main() -> int:
     pm = make_tray_pixmap(d.temp_c, d.health, 64)
     assert not pm.isNull() and pm.width() == 64
 
-    tray = PinusEyeTray(win)
+    tray = PingusEyeTray(win)
     tray.set_disks(win.disks)
-    assert tray.toolTip().startswith("PinusEye")
+    assert tray.toolTip().startswith("PingusEye")
     assert len(tray._menu.actions()) >= 4
     tray.hide()
 

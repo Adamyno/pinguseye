@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <clipPath id="bg"><rect x="6" y="6" width="244" height="244" rx="56"/></clipPath>
+  </defs>
+  <rect x="6" y="6" width="244" height="244" rx="56" fill="#0e141c" stroke="#33414f" stroke-width="6"/>
+  <g clip-path="url(#bg)">
+    <!-- pingvin fej oldalnézetben: sötét fej- és nyakrész -->
+    <path d="M26 208 C 24 150 44 92 86 66 C 116 46 162 44 192 68 C 222 92 232 136 226 170 C 222 190 214 202 210 208 Z" fill="#1d2a38"/>
+    <path d="M52 120 C 58 84 82 60 112 50 C 96 74 78 100 66 134 Z" fill="#27384a" opacity="0.55"/>
+    <!-- fehér arcfolt a szem és a csőr körül (lekerekített felső ívvel) -->
+    <path d="M150 100 C 166 80 194 78 212 96 C 230 116 230 142 224 164 C 220 186 210 202 202 208 L 96 208 C 118 188 136 150 150 100 Z" fill="#f2f6fa"/>
+    <!-- szem -->
+    <circle cx="160" cy="118" r="25" fill="#f2f6fa"/>
+    <circle cx="160" cy="118" r="17.5" fill="#34d399"/>
+    <circle cx="160" cy="118" r="9.5" fill="#0b1118"/>
+    <circle cx="167" cy="110" r="4" fill="#f2f6fa"/>
+    <!-- csőr: felső és alsó rész -->
+    <path d="M190 128 C 208 131 232 140 247 149 C 232 157 208 164 190 166 C 195 154 195 140 190 128 Z" fill="#f7a419"/>
+    <path d="M190 148 C 202 150 216 150 230 148 C 218 156 204 162 190 166 Z" fill="#d97706"/>
+  </g>
+  <!-- egészség-sáv -->
+  <rect x="46" y="214" width="164" height="18" rx="9" fill="#1a2430"/>
+  <rect x="46" y="214" width="144" height="18" rx="9" fill="#34d399"/>
+</svg>

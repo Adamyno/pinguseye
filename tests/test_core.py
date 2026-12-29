@@ -1,4 +1,4 @@
-"""Egységtesztek a PinusEye magjához (hálózat és valódi lemez nélkül)."""
+"""Egységtesztek a PingusEye magjához (hálózat és valódi lemez nélkül)."""
 from __future__ import annotations
 
 import os
@@ -7,11 +7,11 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
-from pinuseye import i18n  # noqa: E402
-from pinuseye.core import health  # noqa: E402
-from pinuseye.core.model import Disk, SelftestState, SmartAttr  # noqa: E402
-from pinuseye.core.smartctl import parse_disk  # noqa: E402
-from pinuseye.core.sysinfo import RawDisk  # noqa: E402
+from pinguseye import i18n  # noqa: E402
+from pinguseye.core import health  # noqa: E402
+from pinguseye.core.model import Disk, SelftestState, SmartAttr  # noqa: E402
+from pinguseye.core.smartctl import parse_disk  # noqa: E402
+from pinguseye.core.sysinfo import RawDisk  # noqa: E402
 
 i18n.set_language("en")  # a tesztek angol katalógussal futnak
 
@@ -228,7 +228,7 @@ class I18nTests(unittest.TestCase):
         self.assertEqual(i18n.normalize(None), "en")
 
     def test_decimal_separator_and_units(self):
-        from pinuseye.core.model import human_bytes, human_hours
+        from pinguseye.core.model import human_bytes, human_hours
         i18n.set_language("en")
         self.assertEqual(human_bytes(1500), "1.5 KB")
         self.assertEqual(human_hours(30), "1 d 6 h")

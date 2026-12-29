@@ -1,6 +1,6 @@
 {
-  "app.name": "PinusEye",
-  "app.window_title": "PinusEye – disk health",
+  "app.name": "PingusEye",
+  "app.window_title": "PingusEye – disk health",
 
   "kind.nvme": "NVMe SSD",
   "kind.hdd": "HDD",
@@ -173,15 +173,15 @@
   "status.loading": "Loading…",
   "status.error": "Error reading data: {err}",
   "status.last_update": "Last update: {time}   ·   {n} disk(s)   ·   source: {src}",
-  "notify.still_running_title": "PinusEye is still running",
+  "notify.still_running_title": "PingusEye is still running",
   "notify.still_running_body": "It keeps watching the disks from the tray icon. To quit: right-click the tray icon → Quit.",
   "alert.health": "health {health}% ({label})",
   "alert.temp": "temperature {t:.0f} °C",
-  "alert.title": "PinusEye – {model}",
+  "alert.title": "PingusEye – {model}",
 
-  "tray.no_disks": "PinusEye – no disks",
-  "tray.tooltip_title": "PinusEye – disk status",
-  "tray.open": "Open PinusEye",
+  "tray.no_disks": "PingusEye – no disks",
+  "tray.tooltip_title": "PingusEye – disk status",
+  "tray.open": "Open PingusEye",
   "tray.refresh": "Refresh now",
   "tray.quit": "Quit"
 }

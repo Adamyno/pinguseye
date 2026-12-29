@@ -3,7 +3,7 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "pinuseye"
+name = "pinguseye"
 version = "0.1.0"
 description = "Lemezegészség-figyelő (SMART monitor) asztali alkalmazás Linuxra és Windowsra"
 readme = "README.md"
@@ -12,17 +12,17 @@ license = { text = "MIT" }
 dependencies = ["PySide6>=6.6"]
 
 [project.urls]
-Homepage = "https://github.com/Adamyno/pinuseye"
-Repository = "https://github.com/Adamyno/pinuseye"
+Homepage = "https://github.com/Adamyno/pinguseye"
+Repository = "https://github.com/Adamyno/pinguseye"
 
 [project.scripts]
-pinuseye = "pinuseye.gui.app:main"
+pinguseye = "pinguseye.gui.app:main"
 
 [project.gui-scripts]
-pinuseye-gui = "pinuseye.gui.app:main"
+pinguseye-gui = "pinguseye.gui.app:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-pinuseye = ["locales/*.json", "assets/*.png"]
+pinguseye = ["locales/*.json", "assets/*.png"]

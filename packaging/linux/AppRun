@@ -1,4 +1,4 @@
 #!/bin/sh
 # AppImage belépési pont
 HERE="$(dirname "$(readlink -f "$0")")"
-exec "$HERE/usr/lib/pinuseye/pinuseye" "$@"
+exec "$HERE/usr/lib/pinguseye/pinguseye" "$@"

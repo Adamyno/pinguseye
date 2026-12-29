@@ -1,6 +1,6 @@
 {
-  "app.name": "PinusEye",
-  "app.window_title": "PinusEye – lemezek egészsége",
+  "app.name": "PingusEye",
+  "app.window_title": "PingusEye – lemezek egészsége",
 
   "kind.nvme": "NVMe SSD",
   "kind.hdd": "HDD",
@@ -173,15 +173,15 @@
   "status.loading": "Betöltés…",
   "status.error": "Hiba az adatok olvasásakor: {err}",
   "status.last_update": "Utolsó frissítés: {time}   ·   {n} lemez   ·   forrás: {src}",
-  "notify.still_running_title": "PinusEye még fut",
+  "notify.still_running_title": "PingusEye még fut",
   "notify.still_running_body": "A tálcaikonon tovább figyeli a lemezeket. Kilépés: jobb klikk a tálcaikonon → Kilépés.",
   "alert.health": "egészség {health}% ({label})",
   "alert.temp": "hőmérséklet {t:.0f} °C",
-  "alert.title": "PinusEye – {model}",
+  "alert.title": "PingusEye – {model}",
 
-  "tray.no_disks": "PinusEye – nincs lemez",
-  "tray.tooltip_title": "PinusEye – lemez állapot",
-  "tray.open": "PinusEye megnyitása",
+  "tray.no_disks": "PingusEye – nincs lemez",
+  "tray.tooltip_title": "PingusEye – lemez állapot",
+  "tray.open": "PingusEye megnyitása",
   "tray.refresh": "Frissítés most",
   "tray.quit": "Kilépés"
 }

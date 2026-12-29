@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
 from PySide6.QtCore import QEventLoop, QTimer  # noqa: E402
 
-from pinuseye.gui.app import create_app  # noqa: E402
+from pinguseye.gui.app import create_app  # noqa: E402
 
 
 def _spin(ms: int) -> None:
@@ -22,7 +22,7 @@ def _spin(ms: int) -> None:
 
 
 def main() -> int:
-    out = sys.argv[1] if len(sys.argv) > 1 else "/tmp/pinuseye.png"
+    out = sys.argv[1] if len(sys.argv) > 1 else "/tmp/pinguseye.png"
     app, win = create_app([sys.argv[0], "--no-tray"])
     win.show()
 
@@ -52,7 +52,7 @@ def main() -> int:
         print(f"saved {path}")
 
     # tálcaikon nagyítva
-    from pinuseye.gui.widgets import make_tray_pixmap
+    from pinguseye.gui.widgets import make_tray_pixmap
     d = win.disks[0] if win.disks else None
     pm = make_tray_pixmap(d.temp_c if d else None, d.health if d else None, 128)
     icon_path = f"{base}_tray.png"

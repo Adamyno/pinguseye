@@ -1,4 +1,4 @@
-"""Színek és stíluslap a PinusEye felületéhez."""
+"""Színek és stíluslap a PingusEye felületéhez."""
 from __future__ import annotations
 
 BG = "#0f1216"
