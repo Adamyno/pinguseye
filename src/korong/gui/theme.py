@@ -188,6 +188,33 @@ QToolTip {{
     border: 1px solid {BORDER};
     padding: 4px 6px;
 }}
+
+/* Görgetősávok */
+QScrollBar:vertical {{
+    background: transparent;
+    width: 10px;
+    margin: 2px 0 2px 2px;
+}}
+QScrollBar::handle:vertical {{
+    background: #33414f;
+    border-radius: 4px;
+    min-height: 32px;
+}}
+QScrollBar::handle:vertical:hover {{ background: #465a70; }}
+QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{ height: 0; }}
+QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical {{ background: transparent; }}
+QScrollBar:horizontal {{
+    background: transparent;
+    height: 10px;
+    margin: 2px 0 2px 2px;
+}}
+QScrollBar::handle:horizontal {{
+    background: #33414f;
+    border-radius: 4px;
+    min-width: 32px;
+}}
+QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal {{ width: 0; }}
+QScrollBar::add-page:horizontal, QScrollBar::sub-page:horizontal {{ background: transparent; }}
 QStatusBar {{
     color: {MUTED};
     font-size: 9pt;
